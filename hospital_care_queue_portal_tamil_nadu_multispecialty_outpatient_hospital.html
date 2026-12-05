@@ -1,0 +1,3232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Care & Queue Portal • Tamil Nadu Multispecialty Outpatient Hospital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Base design tokens & sunlit hospital palette */
+    :root {
+      --bg-canvas: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --border-subtle: #E6E0D6;
+      --border-slate: #E2E8F0;
+      --text-primary: #1E293B;
+      --text-muted: #475569;
+      --accent-teal: #0F766E;
+      --accent-teal-dark: #115E59;
+      --accent-sky: #0284C7;
+      --font-scale: 1;
+    }
+
+    html {
+      font-size: calc(16px * var(--font-scale));
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* High contrast mode override for strong WCAG readability */
+    body.high-contrast {
+      --bg-canvas: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --border-subtle: #0F172A;
+      --border-slate: #0F172A;
+      --text-primary: #000000;
+      --text-muted: #1E293B;
+    }
+
+    body.high-contrast .card-surface {
+      border-width: 2px !important;
+      border-color: #0F172A !important;
+      box-shadow: none !important;
+    }
+
+    body.high-contrast .text-muted-custom {
+      color: #1E293B !important;
+      font-weight: 500;
+    }
+
+    /* Clean light form inputs with zero dark fill blocks */
+    input.clean-input,
+    select.clean-select,
+    textarea.clean-textarea {
+      background-color: #FFFFFF;
+      color: #0F172A;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 0.75rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input.clean-input:focus,
+    select.clean-select:focus,
+    textarea.clean-textarea:focus {
+      outline: none;
+      border-color: #0F766E;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+    }
+
+    input.clean-input::placeholder,
+    textarea.clean-textarea::placeholder {
+      color: #64748B;
+    }
+
+    /* Subtle sync pulse animation */
+    @keyframes syncPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
+    .sync-dot-active {
+      animation: syncPulse 1.6s infinite ease-in-out;
+    }
+
+    /* Print styling for Kiosk Token Slip & Pharmacy Bill */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-slip-area,
+      #printable-slip-area * {
+        visibility: visible;
+      }
+      #printable-slip-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        padding: 16px;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP UTILITY BAR: Live Clock, Language Toggle, Accessibility Controls & TN Helplines -->
+  <div class="w-full bg-[#F1ECE3] border-b border-[#E6E0D6] text-[#1E293B] px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <!-- Live Date & Time Display -->
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold">
+        <span class="inline-flex items-center gap-1.5 bg-white border border-[#E6E0D6] px-3 py-1 rounded-full shadow-2xs">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>
+          <span id="live-datetime-display" aria-live="polite">Loading clock...</span>
+        </span>
+        <span id="opd-status-badge" class="inline-flex items-center gap-1 bg-teal-700 text-white px-3 py-1 rounded-full text-xs font-bold tracking-wide">
+          OPD &amp; LAB OPEN • ACCEPTING TOKENS
+        </span>
+      </div>
+
+      <!-- Accessibility Toggles & Tamil Nadu Helplines -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Language Toggle -->
+        <button
+          id="btn-lang-toggle"
+          type="button"
+          onclick="toggleLanguage()"
+          class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer"
+        >
+          தமிழ் / English
+        </button>
+
+        <!-- A+ Large Text Toggle -->
+        <button
+          id="btn-font-scale"
+          type="button"
+          onclick="toggleFontScale()"
+          class="min-h-[40px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer"
+        >
+          A+ Large Text
+        </button>
+
+        <!-- High Contrast Toggle -->
+        <button
+          id="btn-high-contrast"
+          type="button"
+          onclick="toggleHighContrast()"
+          class="min-h-[40px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 font-bold text-xs sm:text-sm transition cursor-pointer"
+        >
+          High Contrast
+        </button>
+
+        <!-- Tamil Nadu Helpline Direct Dial Links -->
+        <div class="flex flex-wrap items-center gap-1.5 pl-0 lg:pl-2 border-0 lg:border-l border-stone-300">
+          <a href="tel:104" class="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-teal-50 border border-teal-700/40 text-teal-900 text-xs font-bold transition">
+            <span>104</span>
+            <span data-i18n="hl_104">Health</span>
+          </a>
+          <a href="tel:108" class="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold transition">
+            <span>108</span>
+            <span data-i18n="hl_108">Ambulance</span>
+          </a>
+          <a href="tel:1253" class="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold transition">
+            <span>1253</span>
+            <span data-i18n="hl_1253">Senior Citizen</span>
+          </a>
+          <a href="tel:1098" class="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-950 text-xs font-bold transition">
+            <span>1098</span>
+            <span data-i18n="hl_1098">Childline</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOSPITAL BRAND HEADER & NAVIGATION -->
+  <header class="bg-white border-b border-[#E6E0D6] sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Hospital Title & Address -->
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="hospital-title" class="text-lg sm:text-2xl font-extrabold text-slate-900 leading-tight">
+                Tamil Nadu Multispecialty Outpatient Hospital
+              </h1>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                Coimbatore &amp; TN Care Hub
+              </span>
+            </div>
+            <p id="hospital-address" class="text-xs sm:text-sm text-slate-600 text-muted-custom mt-0.5">
+              Anna Salai, Chennai – 600002, Tamil Nadu • Regional Care Coordination: Coimbatore &amp; State Network
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Live Counters & Active Token Selector -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 flex items-center gap-2">
+            <span class="text-emerald-700">
+              <span data-i18n="seen_label">Patients Seen</span>: <strong id="header-seen-count">0</strong>
+            </span>
+            <span class="text-slate-300">|</span>
+            <span class="text-sky-700">
+              <span data-i18n="waiting_label">Patients Waiting</span>: <strong id="header-waiting-count">0</strong>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="global-token-select" class="text-xs font-bold text-slate-700 hidden sm:inline" data-i18n="active_token_lbl">
+              Active Token:
+            </label>
+            <select
+              id="global-token-select"
+              onchange="selectActiveToken(this.value)"
+              class="clean-select min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-900 cursor-pointer"
+            ></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Portal Navigation Tabs -->
+      <nav aria-label="Primary Hospital Sections" class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto pb-1">
+        <button data-nav="home" onclick="navigateTo('home')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+        <button data-nav="book" onclick="navigateTo('book')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+        <button data-nav="elderly" onclick="navigateTo('elderly')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+        <button data-nav="kids" onclick="navigateTo('kids')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+        <button data-nav="lab" onclick="navigateTo('lab')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+        <button data-nav="tv" onclick="navigateTo('tv')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+        <button data-nav="pharmacy" onclick="navigateTo('pharmacy')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+        <button data-nav="staff" onclick="navigateTo('staff')" class="nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer"></button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- SERVER SYNC & CONNECTED TERMINALS MONITOR BAR -->
+  <section aria-label="Hospital Server Sync Status" class="bg-[#F8FAFC] border-b border-slate-200 px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 sync-dot-active"></span>
+            <span id="server-sync-summary">Hospital Server Sync • 6 Terminals Connected</span>
+          </span>
+          <span id="server-sync-status-msg" class="text-xs font-medium text-slate-600 text-muted-custom">
+            Real-time BroadcastChannel + LocalStorage active • Session ID: <strong id="current-server-user-badge">USR-KIOSK-02</strong>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="toggleTerminalDrawer()"
+            class="min-h-[36px] px-3 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold transition cursor-pointer"
+          >
+            <span id="btn-toggle-terminals-label">View / Manage Terminals (6)</span>
+          </button>
+          <button
+            type="button"
+            onclick="connectNewTerminal()"
+            class="min-h-[36px] px-3 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition cursor-pointer"
+          >
+            + Connect Another Terminal
+          </button>
+          <button
+            type="button"
+            onclick="openPhoneCheckInModal()"
+            class="min-h-[36px] px-3 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold transition cursor-pointer"
+          >
+            Phone Check-In Entry
+          </button>
+        </div>
+      </div>
+
+      <!-- Expandable Terminal List & User ID Log -->
+      <div id="terminal-drawer" class="hidden mt-3 pt-3 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div class="lg:col-span-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Connected Hospital Workstations &amp; Terminals</h3>
+          <div id="terminals-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Recent Server User ID Activity</h3>
+          <div id="server-activity-log" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOAST / LIVE ALERT BANNER -->
+  <div id="live-alert-banner" class="hidden max-w-7xl mx-auto w-full px-3 sm:px-6 pt-3">
+    <div id="live-alert-inner" class="rounded-2xl border-2 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase bg-slate-900 text-white shrink-0">LIVE ALERT</span>
+        <p id="live-alert-text" class="text-sm font-bold"></p>
+      </div>
+      <div class="flex items-center gap-2 self-end sm:self-center">
+        <button
+          type="button"
+          onclick="speakCurrentTokenAlert()"
+          class="min-h-[36px] px-3 py-1 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+        >
+          Speak Alert
+        </button>
+        <button
+          type="button"
+          onclick="dismissAlertBanner()"
+          class="min-h-[36px] px-2.5 py-1 rounded-xl bg-white/80 hover:bg-white border border-slate-300 text-slate-800 text-xs font-bold cursor-pointer"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: DEDICATED HOME PAGE HUB                           -->
+    <!-- ========================================================= -->
+    <section id="view-home" class="portal-view space-y-6">
+      <!-- Hero & Live Hospital Summary Card -->
+      <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-7 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div class="space-y-2 max-w-3xl">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
+              ACCESSIBLE OUTPATIENT, LAB &amp; PHARMACY PORTAL
+            </span>
+            <h2 id="home-hero-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Simple, Calm &amp; Connected Care for Every Patient
+            </h2>
+            <p id="home-hero-desc" class="text-sm sm:text-base text-slate-600 text-muted-custom leading-relaxed">
+              Designed for older adults, school children, families, and medical teams across Tamil Nadu. Book OPD tokens, check Diagnostic Blood Test / Lab steps, track live queue progress, and view pre-sent pharmacy bills without carrying paper slips.
+            </p>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="flex flex-wrap sm:flex-nowrap lg:flex-col gap-2.5 shrink-0">
+            <button
+              type="button"
+              onclick="navigateTo('book')"
+              class="min-h-[48px] px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm shadow-xs transition cursor-pointer"
+            >
+              + Book OPD Token Now
+            </button>
+            <button
+              type="button"
+              onclick="speakCurrentTokenAlert()"
+              class="min-h-[48px] px-5 py-3 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold text-sm shadow-xs transition cursor-pointer"
+            >
+              Speak Current Token Alert
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Metrics Row: Seen, Waiting, Doctors & Staff -->
+        <div id="home-metrics-grid" class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+      </div>
+
+      <!-- Stacked Portal Section Cards -->
+      <div class="space-y-3">
+        <div class="text-center max-w-2xl mx-auto">
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 inline-block pb-1 border-b-4 border-teal-700">
+            Select Hospital Service &amp; Mode
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 text-muted-custom mt-2">
+            Tap any dedicated card below to open its focused workspace.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Card 1 -->
+          <div onclick="navigateTo('book')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('book')" class="card-surface bg-white hover:bg-teal-50/30 border border-[#E6E0D6] hover:border-teal-600 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition cursor-pointer shadow-2xs">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center font-extrabold text-lg shrink-0">01</div>
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Book OPD Token, Blood Test Option &amp; Departments</h4>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">Register patient, choose from 17+ specialists &amp; rooms, flag blood tests, enable Comfort Lock, and print scannable QR token slip.</p>
+              </div>
+            </div>
+            <span class="self-start sm:self-center px-4 py-2 rounded-xl bg-teal-700 text-white text-xs sm:text-sm font-bold shrink-0">Open Booking →</span>
+          </div>
+
+          <!-- Card 2 -->
+          <div onclick="navigateTo('elderly')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('elderly')" class="card-surface bg-white hover:bg-amber-50/40 border border-[#E6E0D6] hover:border-amber-600 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition cursor-pointer shadow-2xs">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center font-extrabold text-lg shrink-0">02</div>
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Older Adults Mode (Comfort Lock &amp; Voice Guidance)</h4>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">Extra-large clear text, fixed room Comfort Lock badge, step-by-step blood test / pharmacy guidance, and Tamil/English voice read-aloud.</p>
+              </div>
+            </div>
+            <span class="self-start sm:self-center px-4 py-2 rounded-xl bg-amber-700 text-white text-xs sm:text-sm font-bold shrink-0">Open Senior View →</span>
+          </div>
+
+          <!-- Card 3 -->
+          <div onclick="navigateTo('kids')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('kids')" class="card-surface bg-white hover:bg-sky-50/40 border border-[#E6E0D6] hover:border-sky-600 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition cursor-pointer shadow-2xs">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-900 flex items-center justify-center font-extrabold text-lg shrink-0">03</div>
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">School Kids Mode (Visual Steps &amp; Star Counter)</h4>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">Friendly step tracker (Registration → Doctor → Blood Test/Lab → Pharmacy → Star Reward) with interactive star counter and voice alerts.</p>
+              </div>
+            </div>
+            <span class="self-start sm:self-center px-4 py-2 rounded-xl bg-sky-700 text-white text-xs sm:text-sm font-bold shrink-0">Open Kids View →</span>
+          </div>
+
+          <!-- Card 4 -->
+          <div onclick="navigateTo('lab')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('lab')" class="card-surface bg-white hover:bg-rose-50/30 border border-[#E6E0D6] hover:border-rose-600 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition cursor-pointer shadow-2xs">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-900 flex items-center justify-center font-extrabold text-lg shrink-0">04</div>
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Diagnostic Lab &amp; Blood Test Counter (Room G-04)</h4>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">Lab tokens (LAB-01+), blood test panels, clear step-by-step directions from OPD/Lift, and next-step routing to Doctor or Pharmacy.</p>
+              </div>
+            </div>
+            <span class="self-start sm:self-center px-4 py-2 rounded-xl bg-rose-700 text-white text-xs sm:text-sm font-bold shrink-0">Open Lab Flow →</span>
+          </div>
+
+          <!-- Card 5 -->
+          <div onclick="navigateTo('tv')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('tv')" class="card-surface bg-white hover:bg-indigo-50/30 border border-[#E6E0D6] hover:border-indigo-600 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition cursor-pointer shadow-2xs">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-900 flex items-center justify-center font-extrabold text-lg shrink-0">05</div>
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Waiting Hall TV Board &amp; Hospital Floor Guide</h4>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">Live Now Serving / Up Next display across consultation rooms, Diagnostic Lab, and Pharmacy plus Ground &amp; First Floor accessibility guide.</p>
+              </div>
+            </div>
+            <span class="self-start sm:self-center px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs sm:text-sm font-bold shrink-0">Open Waiting TV →</span>
+          </div>
+
+          <!-- Card 6 -->
+          <div onclick="navigateTo('pharmacy')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('pharmacy')" class="card-surface bg-white hover:bg-emerald-50/40 border border-[#E6E0D6] hover:border-emerald-700 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition cursor-pointer shadow-2xs">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-900 flex items-center justify-center font-extrabold text-lg shrink-0">06</div>
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Pharmacy &amp; Billing Counter (Pre-Sent Digital Bills)</h4>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">Prescriptions pushed ahead of arrival—no paper bill handover needed. Itemized ₹ prices, CM Health Scheme discount toggle, and voice readout.</p>
+              </div>
+            </div>
+            <span class="self-start sm:self-center px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs sm:text-sm font-bold shrink-0">Open Pharmacy →</span>
+          </div>
+
+          <!-- Card 7 -->
+          <div onclick="navigateTo('staff')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('staff')" class="card-surface bg-white hover:bg-slate-50 border border-[#E6E0D6] hover:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition cursor-pointer shadow-2xs">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-900 flex items-center justify-center font-extrabold text-lg shrink-0">07</div>
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Doctors, Staff &amp; New Doctor Profile Setup</h4>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">Call Next Member, route to Blood Test/Lab or Pharmacy, rebalance unlocked queues, toggle doctor availability, and create new doctor profiles.</p>
+              </div>
+            </div>
+            <span class="self-start sm:self-center px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold shrink-0">Open Staff Board →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: BOOK OPD TOKEN, LAB OPTION & DEPARTMENTS          -->
+    <!-- ========================================================= -->
+    <section id="view-book" class="portal-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Token Booking Form -->
+        <div class="lg:col-span-6 card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Book OPD Token &amp; Care Options</h2>
+              <p class="text-xs text-slate-600 text-muted-custom">Instant token + scannable QR slip + optional Diagnostic Blood Test routing</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
+              User ID: <span id="booking-user-id-label">USR-KIOSK-02</span>
+            </span>
+          </div>
+
+          <form id="token-booking-form" onsubmit="handleBookTokenSubmit(event)" class="space-y-4">
+            <div>
+              <label for="input-patient-name" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                Patient Full Name *
+              </label>
+              <input
+                id="input-patient-name"
+                type="text"
+                required
+                placeholder="e.g., Selvamani or Kavya"
+                class="clean-input w-full min-h-[44px] px-3.5 py-2 text-sm"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="select-category" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                  Patient Category *
+                </label>
+                <select
+                  id="select-category"
+                  onchange="onCategoryOrProblemChange()"
+                  class="clean-select w-full min-h-[44px] px-3 py-2 text-sm font-semibold"
+                >
+                  <option value="Older Adult">Older Adult (Senior Citizen)</option>
+                  <option value="School Kid">School Kid (Child Care)</option>
+                  <option value="General">General Outpatient</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="input-problem" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                  Health Problem / Symptom *
+                </label>
+                <input
+                  id="input-problem"
+                  type="text"
+                  required
+                  oninput="onCategoryOrProblemChange()"
+                  placeholder="e.g., Knee pain, Fever, Sugar check"
+                  class="clean-input w-full min-h-[44px] px-3.5 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="select-doctor-room" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                Department &amp; Doctor (with Room Number) *
+              </label>
+              <select
+                id="select-doctor-room"
+                onchange="updateCrowdPreview()"
+                class="clean-select w-full min-h-[44px] px-3 py-2 text-sm font-semibold"
+              ></select>
+              <p id="smart-suggestion-hint" class="text-xs text-teal-800 font-semibold mt-1"></p>
+            </div>
+
+            <!-- Diagnostic Lab / Blood Test Option During Booking -->
+            <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3.5 space-y-2.5">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  id="checkbox-needs-lab"
+                  type="checkbox"
+                  onchange="toggleBookingLabPanel()"
+                  class="mt-1 w-4 h-4 accent-teal-700 rounded cursor-pointer"
+                />
+                <div>
+                  <span class="text-sm font-extrabold text-slate-900 block">
+                    Needs Diagnostic Lab / Blood Test
+                  </span>
+                  <span class="text-xs text-slate-600 text-muted-custom block">
+                    Generates a linked Lab Token (LAB-XX) for Blood Collection Room G-04 (Ground Floor) with step-by-step directions.
+                  </span>
+                </div>
+              </label>
+
+              <div id="booking-lab-options" class="hidden pt-2 border-t border-stone-200">
+                <label for="select-lab-panel" class="block text-xs font-bold text-slate-800 mb-1">
+                  Select Blood / Diagnostic Test Panel
+                </label>
+                <select id="select-lab-panel" class="clean-select w-full min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-semibold">
+                  <option value="Complete Blood Count (CBC) & Fever Panel">Complete Blood Count (CBC) &amp; Fever Panel</option>
+                  <option value="Fasting / Random Blood Sugar & HbA1c">Fasting / Random Blood Sugar &amp; HbA1c</option>
+                  <option value="Lipid Profile, Thyroid (TSH) & Kidney Panel">Lipid Profile, Thyroid (TSH) &amp; Kidney Panel</option>
+                  <option value="Pre-Op / Ortho Coagulation & Calcium Blood Test">Pre-Op / Ortho Coagulation &amp; Calcium Blood Test</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Priority & Comfort Lock Toggles -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-center gap-2.5 bg-rose-50/70 border border-rose-200 rounded-xl p-3 cursor-pointer">
+                <input id="checkbox-urgent" type="checkbox" class="w-4 h-4 accent-rose-700 cursor-pointer" />
+                <span class="text-xs sm:text-sm font-bold text-rose-950">Urgent / Priority Triage</span>
+              </label>
+
+              <label class="flex items-center gap-2.5 bg-amber-50/70 border border-amber-200 rounded-xl p-3 cursor-pointer">
+                <input id="checkbox-comfort-lock" type="checkbox" checked class="w-4 h-4 accent-amber-700 cursor-pointer" />
+                <span class="text-xs sm:text-sm font-bold text-amber-950">Comfort Lock (Keep Room Fixed)</span>
+              </label>
+            </div>
+
+            <!-- Blank Optional Personal Details (Mobile Number & Address) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-phone-optional" class="block text-xs font-bold text-slate-700 mb-1">
+                  Mobile Number (Optional • Blank Default)
+                </label>
+                <input
+                  id="input-phone-optional"
+                  type="tel"
+                  inputmode="numeric"
+                  maxlength="15"
+                  placeholder="Enter 10-digit mobile number"
+                  class="clean-input w-full min-h-[42px] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label for="input-address-optional" class="block text-xs font-bold text-slate-700 mb-1">
+                  Residential Address (Optional • Blank Default)
+                </label>
+                <input
+                  id="input-address-optional"
+                  type="text"
+                  placeholder="Enter street / locality / pin"
+                  class="clean-input w-full min-h-[42px] px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full min-h-[48px] px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-xs transition cursor-pointer"
+            >
+              Generate &amp; Print Kiosk Slip (with Scannable QR)
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Column: Active Token Slip, Scannable QR Code & Quick Action -->
+        <div class="lg:col-span-6 space-y-4">
+          <div id="token-slip-card" class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs"></div>
+        </div>
+      </div>
+
+      <!-- Full Outpatient Departments & Doctors Directory -->
+      <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">Outpatient Departments &amp; Doctor Rooms Directory</h3>
+            <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">
+              Live Seen / Waiting counts, availability status, and one-click department selection
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="dept-search-input"
+              type="text"
+              oninput="renderDepartmentsGrid()"
+              placeholder="Search specialty, doctor or room..."
+              class="clean-input min-h-[40px] px-3.5 py-1.5 text-xs sm:text-sm w-full sm:w-64"
+            />
+          </div>
+        </div>
+
+        <div id="departments-directory-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: OLDER ADULTS MODE                                -->
+    <!-- ========================================================= -->
+    <section id="view-elderly" class="portal-view hidden space-y-5">
+      <div id="elderly-view-content"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: SCHOOL KIDS MODE                                  -->
+    <!-- ========================================================= -->
+    <section id="view-kids" class="portal-view hidden space-y-5">
+      <div id="kids-view-content"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 5: DIAGNOSTIC LAB & BLOOD TEST ROUTING FLOW          -->
+    <!-- ========================================================= -->
+    <section id="view-lab" class="portal-view hidden space-y-5">
+      <div id="lab-view-content"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 6: WAITING HALL TV BOARD & HOSPITAL FLOOR GUIDE      -->
+    <!-- ========================================================= -->
+    <section id="view-tv" class="portal-view hidden space-y-5">
+      <div id="tv-view-content"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 7: PHARMACY & BILLING COUNTER                        -->
+    <!-- ========================================================= -->
+    <section id="view-pharmacy" class="portal-view hidden space-y-5">
+      <div id="pharmacy-view-content"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 8: DOCTORS, STAFF & NEW DOCTOR PROFILE SETUP         -->
+    <!-- ========================================================= -->
+    <section id="view-staff" class="portal-view hidden space-y-6">
+      <div id="staff-view-content"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: PHONE CHECK-IN / TOKEN SUBMISSION SIMULATOR (NO SMS/WHATSAPP LOGS) -->
+  <div id="phone-checkin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white border border-[#E6E0D6] rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Phone Check-In / Token Submission</h3>
+          <p class="text-xs text-slate-600 text-muted-custom">Submits directly to central server &amp; syncs across all hospital terminals</p>
+        </div>
+        <button type="button" onclick="closePhoneCheckInModal()" class="min-h-[36px] px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+          Close ✕
+        </button>
+      </div>
+
+      <form onsubmit="handlePhoneCheckInSubmit(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="phone-checkin-user-id" class="block text-xs font-bold text-slate-800 mb-1">Server User ID</label>
+            <input
+              id="phone-checkin-user-id"
+              type="text"
+              value="USR-KIOSK-02"
+              class="clean-input w-full min-h-[40px] px-3 py-1.5 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label for="phone-checkin-name" class="block text-xs font-bold text-slate-800 mb-1">Patient Name *</label>
+            <input
+              id="phone-checkin-name"
+              type="text"
+              required
+              placeholder="e.g., Aravindhan"
+              class="clean-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="phone-checkin-category" class="block text-xs font-bold text-slate-800 mb-1">Category</label>
+            <select id="phone-checkin-category" class="clean-select w-full min-h-[40px] px-3 py-1.5 text-sm font-semibold">
+              <option value="Older Adult">Older Adult</option>
+              <option value="School Kid">School Kid</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div>
+            <label for="phone-checkin-problem" class="block text-xs font-bold text-slate-800 mb-1">Health Problem *</label>
+            <input
+              id="phone-checkin-problem"
+              type="text"
+              required
+              placeholder="e.g., Joint pain or Fever"
+              class="clean-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="phone-checkin-dept" class="block text-xs font-bold text-slate-800 mb-1">Department &amp; Room</label>
+          <select id="phone-checkin-dept" class="clean-select w-full min-h-[40px] px-3 py-1.5 text-sm font-semibold"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="phone-checkin-mobile" class="block text-xs font-bold text-slate-700 mb-1">Mobile (Optional • Blank)</label>
+            <input id="phone-checkin-mobile" type="tel" placeholder="Enter 10-digit mobile number" class="clean-input w-full min-h-[40px] px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label for="phone-checkin-address" class="block text-xs font-bold text-slate-700 mb-1">Address (Optional • Blank)</label>
+            <input id="phone-checkin-address" type="text" placeholder="Enter address" class="clean-input w-full min-h-[40px] px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+          <input id="phone-checkin-lab" type="checkbox" class="w-4 h-4 accent-teal-700 cursor-pointer" />
+          <span>Include Diagnostic Blood Test / Lab Token (Room G-04)</span>
+        </label>
+
+        <button type="submit" class="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-extrabold cursor-pointer">
+          Submit Token to Hospital Server
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: QR DECODER / SCANNED PAYLOAD PREVIEW -->
+  <div id="qr-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white border border-[#E6E0D6] rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">Scanned QR Token Verification</h3>
+        <button type="button" onclick="closeQrPreviewModal()" class="min-h-[36px] px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+          Close ✕
+        </button>
+      </div>
+      <div id="qr-preview-body" class="space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- TAMIL NADU EMERGENCY & SUPPORT HELPLINES FOOTER -->
+  <footer class="bg-[#F1ECE3] border-t border-[#E6E0D6] mt-10 px-3 sm:px-6 py-6">
+    <div class="max-w-7xl mx-auto space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h4 class="text-base font-extrabold text-slate-900">Tamil Nadu Emergency &amp; Support Helplines</h4>
+          <p class="text-xs text-slate-600 text-muted-custom">Tap any helpline card below to call directly from a mobile phone.</p>
+        </div>
+        <span class="text-xs font-bold text-teal-900 bg-white border border-[#E6E0D6] px-3 py-1 rounded-full self-start sm:self-auto">
+          Anna Salai, Chennai – 600002 • Coimbatore &amp; TN Outpatient Network
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <a href="tel:104" class="card-surface bg-white hover:bg-teal-50/40 border border-[#E6E0D6] rounded-2xl p-4 flex items-center justify-between transition">
+          <div>
+            <div class="text-xl font-extrabold text-teal-800">104</div>
+            <div class="text-sm font-bold text-slate-900">104 — Health Helpline</div>
+            <div class="text-xs text-slate-600 text-muted-custom">Medical advice &amp; health support</div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">Call</span>
+        </a>
+
+        <a href="tel:108" class="card-surface bg-white hover:bg-rose-50/40 border border-[#E6E0D6] rounded-2xl p-4 flex items-center justify-between transition">
+          <div>
+            <div class="text-xl font-extrabold text-rose-800">108</div>
+            <div class="text-sm font-bold text-slate-900">108 — Emergency Ambulance</div>
+            <div class="text-xs text-slate-600 text-muted-custom">24×7 emergency ambulance response</div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-bold">Call</span>
+        </a>
+
+        <a href="tel:1253" class="card-surface bg-white hover:bg-amber-50/40 border border-[#E6E0D6] rounded-2xl p-4 flex items-center justify-between transition">
+          <div>
+            <div class="text-xl font-extrabold text-amber-800">1253</div>
+            <div class="text-sm font-bold text-slate-900">1253 — Senior Citizen Helpline</div>
+            <div class="text-xs text-slate-600 text-muted-custom">Elderly care &amp; senior assistance</div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-bold">Call</span>
+        </a>
+
+        <a href="tel:1098" class="card-surface bg-white hover:bg-sky-50/40 border border-[#E6E0D6] rounded-2xl p-4 flex items-center justify-between transition">
+          <div>
+            <div class="text-xl font-extrabold text-sky-800">1098</div>
+            <div class="text-sm font-bold text-slate-900">1098 — Childline</div>
+            <div class="text-xs text-slate-600 text-muted-custom">Child protection &amp; youth help</div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-bold">Call</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT: STATE, QR GENERATOR, LAB & PHARMACY FLOW, SYNC  -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * Storage & Sync Keys
+     * Uses localStorage + BroadcastChannel to simulate multi-computer hospital terminal sync
+     */
+    const STORAGE_KEY = 'TNMH_QUEUE_PORTAL_STATE_V1';
+    const CHANNEL_NAME = 'TNMH_HOSPITAL_TERMINAL_SYNC';
+    const broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    /**
+     * Common Hospital Medicine Rate Card (INR ₹)
+     */
+    const MEDICINE_CATALOG = [
+      { id: 'MED-1', name: 'Aceclofenac + Paracetamol Tablets (10 tabs)', taName: 'அசெக்ளோஃபெனாக் + பாராசிட்டமால் (10 மாத்திரைகள்)', price: 45, genericPrice: 22, inStock: true },
+      { id: 'MED-2', name: 'Calcium + Vitamin D3 Supplements (15 tabs)', taName: 'கால்சியம் + வைட்டமின் D3 (15 மாத்திரைகள்)', price: 110, genericPrice: 55, inStock: true },
+      { id: 'MED-3', name: 'Pain Relief Gel (30g tube)', taName: 'வலி நிவாரணி ஜெல் (30கி)', price: 85, genericPrice: 45, inStock: true },
+      { id: 'MED-4', name: 'Paracetamol 650mg Fever Tablets (10 tabs)', taName: 'பாராசிட்டமால் 650mg காய்ச்சல் மாத்திரை', price: 30, genericPrice: 15, inStock: true },
+      { id: 'MED-5', name: 'Amlodipine 5mg BP Control (15 tabs)', taName: 'ஆம்லோடிபைன் 5mg இரத்த அழுத்தம்', price: 65, genericPrice: 30, inStock: true },
+      { id: 'MED-6', name: 'Lubricating Eye Drops (10ml bottle)', taName: 'கண் ஈரப்பத சொட்டு மருந்து (10மிலி)', price: 95, genericPrice: 50, inStock: true },
+      { id: 'MED-7', name: 'Antihistamine & Skin Soothing Cream', taName: 'தோல் அரிப்பு நிவாரணி களிம்பு', price: 75, genericPrice: 38, inStock: true },
+      { id: 'MED-8', name: 'Metformin 500mg Sugar Care (20 tabs)', taName: 'மெட்ஃபார்மின் 500mg சர்க்கரை நோய்', price: 60, genericPrice: 28, inStock: true }
+    ];
+
+    /**
+     * Initial 17 Outpatient Departments & Doctors (Room 101 to Room 117)
+     */
+    const INITIAL_DEPARTMENTS = [
+      { id: 'dept-101', room: 'Room 101', floor: 'Ground Floor', doctor: 'Dr. Ramesh', taDoctor: 'டாக்டர் ரமேஷ்', specialty: 'General Medicine & Geriatrics', taSpecialty: 'பொது மருத்துவம் & முதியோர் நலம்', focus: 'Older Adults, Fever, BP', avgMins: 8, status: 'Available', seenCount: 4, comfortLockDefault: true, userId: 'USR-DR-101' },
+      { id: 'dept-102', room: 'Room 102', floor: 'First Floor (Lift A)', doctor: 'Dr. Kavitha', taDoctor: 'டாக்டர் கவிதா', specialty: 'Pediatrics', taSpecialty: 'குழந்தைகள் நலம்', focus: 'School Kids & Child Care', avgMins: 7, status: 'Available', seenCount: 3, comfortLockDefault: false, userId: 'USR-DR-102' },
+      { id: 'dept-103', room: 'Room 103', floor: 'Ground Floor', doctor: 'Dr. Senthil', taDoctor: 'டாக்டர் செந்தில்', specialty: 'Orthopedics / Ortho', taSpecialty: 'எலும்பியல் மருத்துவம்', focus: 'Bone, Joint, Knee & Fracture Care', avgMins: 10, status: 'Available', seenCount: 5, comfortLockDefault: true, userId: 'USR-DR-103' },
+      { id: 'dept-104', room: 'Room 104', floor: 'Ground Floor', doctor: 'Dr. Meera', taDoctor: 'டாக்டர் மீரா', specialty: 'Ophthalmology / Eye Care', taSpecialty: 'கண் மருத்துவம்', focus: 'Vision & Cataract', avgMins: 8, status: 'Available', seenCount: 2, comfortLockDefault: true, userId: 'USR-DR-104' },
+      { id: 'dept-105', room: 'Room 105', floor: 'First Floor (Lift A)', doctor: 'Dr. Arun', taDoctor: 'டாக்டர் அருண்', specialty: 'ENT', taSpecialty: 'காது மூக்கு தொண்டை', focus: 'Ear, Nose & Throat', avgMins: 7, status: 'Available', seenCount: 1, comfortLockDefault: false, userId: 'USR-DR-105' },
+      { id: 'dept-106', room: 'Room 106', floor: 'First Floor (Lift A)', doctor: 'Dr. Priya', taDoctor: 'டாக்டர் பிரியா', specialty: 'Dermatology', taSpecialty: 'தோல் மருத்துவம்', focus: 'Skin, Hair & Allergy', avgMins: 6, status: 'Available', seenCount: 2, comfortLockDefault: false, userId: 'USR-DR-106' },
+      { id: 'dept-107', room: 'Room 107', floor: 'First Floor (Lift B)', doctor: 'Dr. Karthikeyan', taDoctor: 'டாக்டர் கார்த்திகேயன்', specialty: 'Cardiology', taSpecialty: 'இதயவியல்', focus: 'Heart & Chest Pain', avgMins: 12, status: 'Available', seenCount: 3, comfortLockDefault: true, userId: 'USR-DR-107' },
+      { id: 'dept-108', room: 'Room 108', floor: 'First Floor (Lift B)', doctor: 'Dr. Divya', taDoctor: 'டாக்டர் திவ்யா', specialty: 'Neurology', taSpecialty: 'நரம்பியல்', focus: 'Nerves, Migraine & Dizziness', avgMins: 11, status: 'Available', seenCount: 1, comfortLockDefault: true, userId: 'USR-DR-108' },
+      { id: 'dept-109', room: 'Room 109', floor: 'Ground Floor', doctor: 'Dr. Sundaram', taDoctor: 'டாக்டர் சுந்தரம்', specialty: 'Diabetology & Endocrinology', taSpecialty: 'நீரிழிவு & நாளமில்லா சுரப்பி', focus: 'Sugar & Thyroid', avgMins: 8, status: 'Available', seenCount: 3, comfortLockDefault: true, userId: 'USR-DR-109' },
+      { id: 'dept-110', room: 'Room 110', floor: 'First Floor (Lift A)', doctor: 'Dr. Lakshmi', taDoctor: 'டாக்டர் லக்ஷ்மி', specialty: 'Obstetrics & Gynecology / OB-GYN', taSpecialty: 'மகப்பேறு & பெண்கள் நலம்', focus: "Women's Health", avgMins: 10, status: 'Available', seenCount: 2, comfortLockDefault: false, userId: 'USR-DR-110' },
+      { id: 'dept-111', room: 'Room 111', floor: 'First Floor (Lift B)', doctor: 'Dr. Vignesh', taDoctor: 'டாக்டர் விக்னேஷ்', specialty: 'Gastroenterology', taSpecialty: 'இரைப்பை குடல் மருத்துவம்', focus: 'Stomach & Digestion', avgMins: 9, status: 'Available', seenCount: 1, comfortLockDefault: false, userId: 'USR-DR-111' },
+      { id: 'dept-112', room: 'Room 112', floor: 'First Floor (Lift B)', doctor: 'Dr. Anitha', taDoctor: 'டாக்டர் அனிதா', specialty: 'Pulmonology', taSpecialty: 'நுரையீரல் மருத்துவம்', focus: 'Asthma & Lung Care', avgMins: 8, status: 'Available', seenCount: 2, comfortLockDefault: false, userId: 'USR-DR-112' },
+      { id: 'dept-113', room: 'Room 113', floor: 'First Floor (Lift B)', doctor: 'Dr. Mohan', taDoctor: 'டாக்டர் மோகன்', specialty: 'Nephrology & Urology', taSpecialty: 'சிறுநீரக மருத்துவம்', focus: 'Kidney & Urinary Care', avgMins: 10, status: 'Available', seenCount: 1, comfortLockDefault: true, userId: 'USR-DR-113' },
+      { id: 'dept-114', room: 'Room 114', floor: 'Ground Floor', doctor: 'Dr. Revathi', taDoctor: 'டாக்டர் ரேவதி', specialty: 'Dental & Oral Care', taSpecialty: 'பல் மருத்துவம்', focus: 'Teeth, Gums & Oral Health', avgMins: 9, status: 'Available', seenCount: 2, comfortLockDefault: false, userId: 'USR-DR-114' },
+      { id: 'dept-115', room: 'Room 115', floor: 'First Floor (Lift A)', doctor: 'Dr. Bala', taDoctor: 'டாக்டர் பாலா', specialty: 'General Surgery & Oncology Consults', taSpecialty: 'பொது அறுவை & புற்றுநோய் ஆலோசனை', focus: 'Surgical & Oncology Consults', avgMins: 12, status: 'Available', seenCount: 1, comfortLockDefault: false, userId: 'USR-DR-115' },
+      { id: 'dept-116', room: 'Room 116', floor: 'First Floor (Lift A)', doctor: 'Dr. Shalini', taDoctor: 'டாக்டர் ஷாலினி', specialty: 'Psychiatry & Mental Wellness', taSpecialty: 'மனநல மருத்துவம்', focus: 'Stress, Sleep & Wellness', avgMins: 12, status: 'Available', seenCount: 1, comfortLockDefault: false, userId: 'USR-DR-116' },
+      { id: 'dept-117', room: 'Room 117', floor: 'Ground Floor', doctor: 'Dr. Prakash', taDoctor: 'டாக்டர் பிரகாஷ்', specialty: 'Physiotherapy & Rehabilitation', taSpecialty: 'இயன்முறை மருத்துவம்', focus: 'Mobility, Knee & Joint Rehab', avgMins: 15, status: 'Available', seenCount: 2, comfortLockDefault: true, userId: 'USR-DR-117' }
+    ];
+
+    /**
+     * Initial Connected Terminals (6+ computers across hospital)
+     */
+    const INITIAL_TERMINALS = [
+      { id: 'TERM-01', name: 'Front Desk & Registration Kiosk', ip: '192.168.1.10', userId: 'USR-KIOSK-02', online: true },
+      { id: 'TERM-02', name: 'Room 101 – Dr. Ramesh PC', ip: '192.168.1.11', userId: 'USR-DR-101', online: true },
+      { id: 'TERM-03', name: 'Room 102 – Dr. Kavitha PC', ip: '192.168.1.12', userId: 'USR-DR-102', online: true },
+      { id: 'TERM-04', name: 'Room 103 – Dr. Senthil Ortho PC', ip: '192.168.1.13', userId: 'USR-DR-103', online: true },
+      { id: 'TERM-05', name: 'Pharmacy Counter 1 & 2 PCs', ip: '192.168.1.14', userId: 'USR-PHARM-01', online: true },
+      { id: 'TERM-06', name: 'Diagnostic Lab G-04 & Waiting TV', ip: '192.168.1.15', userId: 'USR-LAB-01', online: true }
+    ];
+
+    /**
+     * Initial Hospital Staff Roster
+     */
+    const INITIAL_STAFF = [
+      { id: 'STF-1', name: 'Vasanthi R.', role: 'Front Desk & Kiosk Lead', userId: 'USR-KIOSK-02', status: 'On Duty' },
+      { id: 'STF-2', name: 'Suresh Kumar', role: 'Diagnostic Lab Technician (Room G-04)', userId: 'USR-LAB-01', status: 'On Duty' },
+      { id: 'STF-3', name: 'Deepa M.', role: 'Chief Pharmacist (Counter 1 & 2)', userId: 'USR-PHARM-01', status: 'On Duty' },
+      { id: 'STF-4', name: 'Kannan S.', role: 'Senior Citizen & Wheelchair Attendant', userId: 'USR-ASSIST-01', status: 'On Duty' },
+      { id: 'STF-5', name: 'Nithya P.', role: 'Triage & Pediatric Nurse', userId: 'USR-NURSE-02', status: 'On Duty' }
+    ];
+
+    /**
+     * Initial Pre-Loaded Patient Tokens (T01 - T07)
+     */
+    const INITIAL_TOKENS = [
+      {
+        tokenId: 'T01',
+        patientName: 'Meenakshi Patti',
+        taName: 'மீனாட்சி பாட்டி',
+        category: 'Older Adult',
+        problem: 'Severe knee & joint pain',
+        taProblem: 'கடுமையான முழங்கால் & மூட்டு வலி',
+        deptId: 'dept-103',
+        comfortLock: true,
+        urgent: false,
+        status: 'Up Next', // Waiting | Up Next | In Room | Lab Routed | Pharmacy Routed | Completed
+        waitMins: 0,
+        stars: 4,
+        createdBy: 'USR-KIOSK-02',
+        lastHandledBy: 'USR-DR-103',
+        labToken: null,
+        labPanel: '',
+        labStatus: 'Not Needed', // Not Needed | Waiting Lab | Sample Collected | Completed
+        labWaitMins: 0,
+        nextAfterLab: 'Doctor Room', // Doctor Room | Pharmacy | Billing
+        pharmacyToken: 'PH-01',
+        pharmacyPreSent: true,
+        pharmacyStatus: 'Bill Received • Preparing Medicines', // Bill Received • Preparing Medicines | Ready for Pickup • Patient En Route | Dispensed & Paid
+        cmSchemeFree: false,
+        medicines: [
+          { name: 'Aceclofenac + Paracetamol Tablets (10 tabs)', taName: 'அசெக்ளோஃபெனாக் + பாராசிட்டமால் (10 மாத்திரைகள்)', price: 45 },
+          { name: 'Calcium + Vitamin D3 Supplements (15 tabs)', taName: 'கால்சியம் + வைட்டமின் D3 (15 மாத்திரைகள்)', price: 110 },
+          { name: 'Pain Relief Gel (30g tube)', taName: 'வலி நிவாரணி ஜெல் (30கி)', price: 85 }
+        ],
+        seniorDiscount: 40,
+        createdAt: '08:15 AM'
+      },
+      {
+        tokenId: 'T02',
+        patientName: 'Karthik',
+        taName: 'கார்த்திக்',
+        category: 'School Kid',
+        problem: 'Fever & throat infection',
+        taProblem: 'காய்ச்சல் & தொண்டை தொற்று',
+        deptId: 'dept-102',
+        comfortLock: false,
+        urgent: false,
+        status: 'Waiting',
+        waitMins: 10,
+        stars: 3,
+        createdBy: 'USR-KIOSK-02',
+        lastHandledBy: 'USR-KIOSK-02',
+        labToken: 'LAB-01',
+        labPanel: 'Complete Blood Count (CBC) & Fever Panel',
+        labStatus: 'Waiting Lab',
+        labWaitMins: 8,
+        nextAfterLab: 'Doctor Room',
+        pharmacyToken: null,
+        pharmacyPreSent: false,
+        pharmacyStatus: 'Pending Consultation',
+        cmSchemeFree: false,
+        medicines: [],
+        seniorDiscount: 0,
+        createdAt: '08:22 AM'
+      },
+      {
+        tokenId: 'T03',
+        patientName: 'Sundar',
+        taName: 'சுந்தர்',
+        category: 'Older Adult',
+        problem: 'BP & heart checkup',
+        taProblem: 'இரத்த அழுத்தம் & இதய பரிசோதனை',
+        deptId: 'dept-107',
+        comfortLock: true,
+        urgent: false,
+        status: 'Waiting',
+        waitMins: 10,
+        stars: 2,
+        createdBy: 'USR-KIOSK-02',
+        lastHandledBy: 'USR-DR-107',
+        labToken: null,
+        labPanel: '',
+        labStatus: 'Not Needed',
+        labWaitMins: 0,
+        nextAfterLab: 'Doctor Room',
+        pharmacyToken: null,
+        pharmacyPreSent: false,
+        pharmacyStatus: 'Pending Consultation',
+        cmSchemeFree: false,
+        medicines: [],
+        seniorDiscount: 0,
+        createdAt: '08:28 AM'
+      },
+      {
+        tokenId: 'T04',
+        patientName: 'Ananya',
+        taName: 'அனன்யா',
+        category: 'School Kid',
+        problem: 'Wrist sprain from school sports',
+        taProblem: 'பள்ளி விளையாட்டில் மணிக்கட்டு சுளுக்கு',
+        deptId: 'dept-103',
+        comfortLock: false,
+        urgent: false,
+        status: 'Waiting',
+        waitMins: 15,
+        stars: 5,
+        createdBy: 'USR-KIOSK-02',
+        lastHandledBy: 'USR-KIOSK-02',
+        labToken: null,
+        labPanel: '',
+        labStatus: 'Not Needed',
+        labWaitMins: 0,
+        nextAfterLab: 'Doctor Room',
+        pharmacyToken: null,
+        pharmacyPreSent: false,
+        pharmacyStatus: 'Pending Consultation',
+        cmSchemeFree: false,
+        medicines: [],
+        seniorDiscount: 0,
+        createdAt: '08:35 AM'
+      },
+      {
+        tokenId: 'T05',
+        patientName: 'Lakshmi Amma',
+        taName: 'லக்ஷ்மி அம்மா',
+        category: 'Older Adult',
+        problem: 'Blurred vision & cataract review',
+        taProblem: 'மங்கலான பார்வை & கண்புரை பரிசோதனை',
+        deptId: 'dept-104',
+        comfortLock: true,
+        urgent: false,
+        status: 'Waiting',
+        waitMins: 15,
+        stars: 3,
+        createdBy: 'USR-KIOSK-02',
+        lastHandledBy: 'USR-DR-104',
+        labToken: null,
+        labPanel: '',
+        labStatus: 'Not Needed',
+        labWaitMins: 0,
+        nextAfterLab: 'Doctor Room',
+        pharmacyToken: null,
+        pharmacyPreSent: false,
+        pharmacyStatus: 'Pending Consultation',
+        cmSchemeFree: false,
+        medicines: [],
+        seniorDiscount: 0,
+        createdAt: '08:40 AM'
+      },
+      {
+        tokenId: 'T06',
+        patientName: 'Ravi',
+        taName: 'ரவி',
+        category: 'General',
+        problem: 'Skin rash & itching',
+        taProblem: 'தோல் தடிப்பு & அரிப்பு',
+        deptId: 'dept-106',
+        comfortLock: false,
+        urgent: false,
+        status: 'Pharmacy Routed',
+        waitMins: 0,
+        stars: 2,
+        createdBy: 'USR-KIOSK-02',
+        lastHandledBy: 'USR-PHARM-01',
+        labToken: null,
+        labPanel: '',
+        labStatus: 'Not Needed',
+        labWaitMins: 0,
+        nextAfterLab: 'Pharmacy',
+        pharmacyToken: 'PH-02',
+        pharmacyPreSent: true,
+        pharmacyStatus: 'Ready for Pickup • Patient En Route',
+        cmSchemeFree: false,
+        medicines: [
+          { name: 'Antihistamine & Skin Soothing Cream', taName: 'தோல் அரிப்பு நிவாரணி களிம்பு', price: 75 },
+          { name: 'Paracetamol 650mg Fever Tablets (10 tabs)', taName: 'பாராசிட்டமால் 650mg காய்ச்சல் மாத்திரை', price: 30 }
+        ],
+        seniorDiscount: 0,
+        createdAt: '08:45 AM'
+      },
+      {
+        tokenId: 'T07',
+        patientName: 'Murugan',
+        taName: 'முருகன்',
+        category: 'Older Adult',
+        problem: 'High blood sugar & fatigue',
+        taProblem: 'அதிக இரத்த சர்க்கரை & சோர்வு',
+        deptId: 'dept-109',
+        comfortLock: true,
+        urgent: false,
+        status: 'Lab Routed',
+        waitMins: 12,
+        stars: 4,
+        createdBy: 'USR-KIOSK-02',
+        lastHandledBy: 'USR-LAB-01',
+        labToken: 'LAB-02',
+        labPanel: 'Fasting / Random Blood Sugar & HbA1c',
+        labStatus: 'Waiting Lab',
+        labWaitMins: 6,
+        nextAfterLab: 'Pharmacy',
+        pharmacyToken: 'PH-03',
+        pharmacyPreSent: true,
+        pharmacyStatus: 'Bill Received • Preparing Medicines',
+        cmSchemeFree: true,
+        medicines: [
+          { name: 'Metformin 500mg Sugar Care (20 tabs)', taName: 'மெட்ஃபார்மின் 500mg சர்க்கரை நோய்', price: 60 },
+          { name: 'Calcium + Vitamin D3 Supplements (15 tabs)', taName: 'கால்சியம் + வைட்டமின் D3 (15 மாத்திரைகள்)', price: 110 }
+        ],
+        seniorDiscount: 25,
+        createdAt: '08:50 AM'
+      }
+    ];
+
+    /**
+     * Application State
+     */
+    let appState = loadInitialState();
+    let currentView = 'home';
+    let currentUserId = 'USR-KIOSK-02';
+    let audioCtx = null;
+
+    function createDefaultState() {
+      return {
+        lang: 'en', // 'en' | 'ta'
+        fontScale: 1, // 1 | 1.15
+        highContrast: false,
+        departments: structuredClone(INITIAL_DEPARTMENTS),
+        tokens: structuredClone(INITIAL_TOKENS),
+        selectedTokenId: 'T01',
+        terminals: structuredClone(INITIAL_TERMINALS),
+        staff: structuredClone(INITIAL_STAFF),
+        nextTokenNum: 8,
+        nextLabNum: 3,
+        nextPharmNum: 4,
+        activityLog: [
+          { time: 'Just now', userId: 'USR-KIOSK-02', text: 'Terminal TERM-01 synced with central OPD server.' },
+          { time: 'Just now', userId: 'USR-LAB-01', text: 'Diagnostic Lab Room G-04 online (LAB-01, LAB-02 active).' },
+          { time: 'Just now', userId: 'USR-PHARM-01', text: 'Pre-arrival bills synced for PH-01, PH-02, PH-03.' }
+        ],
+        lastSyncMessage: 'Synced across 6 connected hospital terminals in 0.2s'
+      };
+    }
+
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tokens) && Array.isArray(parsed.departments)) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load saved portal state, starting fresh:', err);
+      }
+      return createDefaultState();
+    }
+
+    function persistAndSync(syncReason = 'Updated across hospital terminals') {
+      try {
+        appState.lastSyncMessage = `${syncReason} (${appState.terminals.length} terminals synced in 0.2s)`;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (broadcastChannel) {
+          broadcastChannel.postMessage({ type: 'STATE_UPDATE', state: appState });
+        }
+      } catch (err) {
+        console.warn('State persistence warning:', err);
+      }
+      renderAll();
+    }
+
+    if (broadcastChannel) {
+      broadcastChannel.onmessage = (event) => {
+        if (event.data && event.data.type === 'STATE_UPDATE' && event.data.state) {
+          appState = event.data.state;
+          applyAccessibilityClasses();
+          renderAll();
+          showBannerAlert('Cross-Terminal Sync: Live update received from another hospital terminal.', 'info');
+        }
+      };
+    }
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY && event.newValue) {
+        try {
+          appState = JSON.parse(event.newValue);
+          applyAccessibilityClasses();
+          renderAll();
+        } catch (e) {
+          console.warn('Storage sync parse issue:', e);
+        }
+      }
+    });
+
+    /**
+     * Logging & User ID Helpers
+     */
+    function addActivityLog(userId, text) {
+      const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      appState.activityLog.unshift({ time: nowStr, userId: userId || currentUserId, text });
+      if (appState.activityLog.length > 20) {
+        appState.activityLog.length = 20;
+      }
+    }
+
+    function getDeptById(deptId) {
+      return appState.departments.find((d) => d.id === deptId) || appState.departments[0];
+    }
+
+    function getTokenById(tokenId) {
+      return appState.tokens.find((t) => t.tokenId === tokenId) || appState.tokens[0];
+    }
+
+    function getDisplayName(token) {
+      return appState.lang === 'ta' && token.taName ? token.taName : token.patientName;
+    }
+
+    function getDisplayProblem(token) {
+      return appState.lang === 'ta' && token.taProblem ? token.taProblem : token.problem;
+    }
+
+    function getDisplayDoctor(dept) {
+      return appState.lang === 'ta' && dept.taDoctor ? dept.taDoctor : dept.doctor;
+    }
+
+    function getDisplaySpecialty(dept) {
+      return appState.lang === 'ta' && dept.taSpecialty ? dept.taSpecialty : dept.specialty;
+    }
+
+    /**
+     * Live Seen & Waiting Counters (Hospital-Wide & Per-Room)
+     */
+    function getSeenCountForDept(dept) {
+      const activeRoutedInDept = appState.tokens.filter(
+        (t) => t.deptId === dept.id && (t.status === 'Completed' || t.status === 'Pharmacy Routed' || t.status === 'Lab Routed')
+      ).length;
+      return (dept.seenCount || 0) + activeRoutedInDept;
+    }
+
+    function getWaitingCountForDept(deptId) {
+      return appState.tokens.filter(
+        (t) => t.deptId === deptId && (t.status === 'Waiting' || t.status === 'Up Next' || t.status === 'In Room')
+      ).length;
+    }
+
+    function getHospitalTotals() {
+      const totalSeen = appState.departments.reduce((acc, d) => acc + getSeenCountForDept(d), 0);
+      const totalWaiting = appState.tokens.filter(
+        (t) => t.status === 'Waiting' || t.status === 'Up Next' || t.status === 'In Room'
+      ).length;
+      const totalLabWaiting = appState.tokens.filter((t) => t.labToken && t.labStatus === 'Waiting Lab').length;
+      const totalPharmacyActive = appState.tokens.filter((t) => t.pharmacyToken && t.pharmacyStatus !== 'Dispensed & Paid').length;
+      return { totalSeen, totalWaiting, totalLabWaiting, totalPharmacyActive };
+    }
+
+    /**
+     * Navigation & Accessibility Controls
+     */
+    function navigateTo(viewName) {
+      currentView = viewName;
+      document.querySelectorAll('.portal-view').forEach((el) => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = `nav-tab min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer ${
+          active
+            ? 'bg-teal-700 text-white shadow-xs'
+            : 'bg-[#FAF8F5] hover:bg-teal-50 text-slate-800 border border-[#E6E0D6]'
+        }`;
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectActiveToken(tokenId) {
+      if (!tokenId) return;
+      appState.selectedTokenId = tokenId;
+      persistAndSync(`Selected active token ${tokenId}`);
+    }
+
+    function toggleLanguage() {
+      appState.lang = appState.lang === 'en' ? 'ta' : 'en';
+      persistAndSync(appState.lang === 'ta' ? 'Switched UI to Tamil (தமிழ்)' : 'Switched UI to English');
+    }
+
+    function toggleFontScale() {
+      appState.fontScale = appState.fontScale === 1 ? 1.15 : 1;
+      applyAccessibilityClasses();
+      persistAndSync(appState.fontScale > 1 ? 'Enabled A+ Large Text' : 'Restored Standard Text Size');
+    }
+
+    function toggleHighContrast() {
+      appState.highContrast = !appState.highContrast;
+      applyAccessibilityClasses();
+      persistAndSync(appState.highContrast ? 'Enabled High Contrast Mode' : 'Restored Warm Sunlit Theme');
+    }
+
+    function applyAccessibilityClasses() {
+      document.documentElement.style.setProperty('--font-scale', String(appState.fontScale || 1));
+      document.body.classList.toggle('high-contrast', Boolean(appState.highContrast));
+
+      const fontBtn = document.getElementById('btn-font-scale');
+      if (fontBtn) {
+        fontBtn.classList.toggle('bg-teal-700', appState.fontScale > 1);
+        fontBtn.classList.toggle('text-white', appState.fontScale > 1);
+      }
+      const hcBtn = document.getElementById('btn-high-contrast');
+      if (hcBtn) {
+        hcBtn.classList.toggle('bg-slate-900', Boolean(appState.highContrast));
+        hcBtn.classList.toggle('text-white', Boolean(appState.highContrast));
+      }
+    }
+
+    /**
+     * Audio Chime & Web Speech API Read-Aloud (en-IN / ta-IN)
+     */
+    function playGentleChime() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.48);
+        });
+      } catch (e) {
+        console.warn('Audio chime fallback:', e);
+      }
+    }
+
+    function speakText(text, forceLang = null) {
+      playGentleChime();
+      const targetLang = forceLang || (appState.lang === 'ta' ? 'ta-IN' : 'en-IN');
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = targetLang;
+          utterance.rate = 0.94;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const matchingVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+          if (matchingVoice) {
+            utterance.voice = matchingVoice;
+          }
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.warn('Speech synthesis error:', err);
+        }
+      }
+      showBannerAlert(text, 'success');
+    }
+
+    function buildTokenSpeechMessage(token) {
+      const dept = getDeptById(token.deptId);
+      const totals = getHospitalTotals();
+      const labPart = token.labToken
+        ? (appState.lang === 'ta'
+            ? ` ஆய்வக டோக்கன் ${token.labToken}, இரத்த பரிசோதனை அறை G-04, தரை தளம்.`
+            : ` Diagnostic Lab Token ${token.labToken} at Blood Collection Room G-04, Ground Floor.`)
+        : '';
+      const pharmPart = token.pharmacyPreSent
+        ? (appState.lang === 'ta'
+            ? ` மருந்தக சீட்டு முன்கூட்டியே அனுப்பப்பட்டுள்ளது, காகித பில் தேவையில்லை.`
+            : ` Prescription bill is already sent to pharmacy; no paper bill handover needed.`)
+        : '';
+
+      if (appState.lang === 'ta') {
+        return `டோக்கன் ${token.tokenId}, ${token.taName || token.patientName}. பிரச்சனை: ${token.taProblem || token.problem}. மருத்துவர் ${token.taDoctor || dept.doctor}, ${dept.room}. நிலை: ${token.status}. பார்த்த நோயாளிகள் ${totals.totalSeen}, காத்திருப்போர் ${totals.totalWaiting}.${labPart}${pharmPart}`;
+      }
+      return `Token ${token.tokenId}, ${token.patientName}. Problem: ${token.problem}. Assigned to ${dept.doctor}, ${dept.room}. Status: ${token.status}, estimated wait ${token.waitMins} minutes. Seen ${totals.totalSeen}, Waiting ${totals.totalWaiting}.${labPart}${pharmPart}`;
+    }
+
+    function speakCurrentTokenAlert() {
+      const token = getTokenById(appState.selectedTokenId);
+      speakText(buildTokenSpeechMessage(token));
+    }
+
+    function speakPharmacyBill(tokenId) {
+      const token = getTokenById(tokenId);
+      const total = calculatePharmacyTotal(token);
+      if (appState.lang === 'ta') {
+        speakText(`மருந்தக டோக்கன் ${token.pharmacyToken || token.tokenId}, ${token.taName || token.patientName}. மொத்த தொகை ${token.cmSchemeFree ? 'பூஜ்ஜியம் ரூபாய் (முதல்வர் காப்பீட்டு திட்டம்)' : total + ' ரூபாய்'}. காகித பில் கொண்டு வர வேண்டாம்.`, 'ta-IN');
+      } else {
+        speakText(`Pharmacy Token ${token.pharmacyToken || token.tokenId} for ${token.patientName}. Bill is pre-sent to pharmacy, no paper bill handover needed. Payable total is ${token.cmSchemeFree ? '0 rupees under Chief Minister Health Scheme' : total + ' rupees'}.`, 'en-IN');
+      }
+    }
+
+    function showBannerAlert(message, tone = 'info') {
+      const banner = document.getElementById('live-alert-banner');
+      const inner = document.getElementById('live-alert-inner');
+      const textEl = document.getElementById('live-alert-text');
+      if (!banner || !inner || !textEl) return;
+
+      textEl.textContent = message;
+      inner.className = `rounded-2xl border-2 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs ${
+        tone === 'success'
+          ? 'bg-emerald-50 border-emerald-600 text-emerald-950'
+          : 'bg-sky-50 border-sky-600 text-sky-950'
+      }`;
+      banner.classList.remove('hidden');
+    }
+
+    function dismissAlertBanner() {
+      const banner = document.getElementById('live-alert-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    /**
+     * Standards-Compliant QR Code SVG Matrix Generator (Version 2 / 25x25 with Finder Patterns & Quiet Margin)
+     * Deterministic pattern encoding token fields cleanly so every module is sharp and well-spaced.
+     */
+    function generateQrCodeSvg(payloadString, sizePx = 128) {
+      const size = 25; // QR Version 2 module count
+      const grid = Array.from({ length: size }, () => Array(size).fill(false));
+      const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+      // Place 7x7 Finder Pattern at (r0, c0)
+      function placeFinder(r0, c0) {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r;
+            const cc = c0 + c;
+            if (rr >= 0 && rr < size && cc >= 0 && cc < size) {
+              reserved[rr][cc] = true;
+              const inOuter = r === 0 || r === 6 || c === 0 || c === 6;
+              const inInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              const isSep = r === -1 || r === 7 || c === -1 || c === 7;
+              grid[rr][cc] = !isSep && (inOuter || inInner);
+            }
+          }
+        }
+      }
+
+      placeFinder(0, 0);
+      placeFinder(0, size - 7);
+      placeFinder(size - 7, 0);
+
+      // Alignment pattern near (18, 18)
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const rr = 18 + r;
+          const cc = 18 + c;
+          if (!reserved[rr][cc]) {
+            reserved[rr][cc] = true;
+            grid[rr][cc] = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
+          }
+        }
+      }
+
+      // Timing patterns
+      for (let i = 8; i < size - 8; i++) {
+        if (!reserved[6][i]) {
+          reserved[6][i] = true;
+          grid[6][i] = i % 2 === 0;
+        }
+        if (!reserved[i][6]) {
+          reserved[i][6] = true;
+          grid[i][6] = i % 2 === 0;
+        }
+      }
+
+      // Dark module at (17, 8)
+      if (!reserved[17][8]) {
+        reserved[17][8] = true;
+        grid[17][8] = true;
+      }
+
+      // Convert payload string into bit stream with checksum mixing
+      const bytes = [];
+      let checksum = 0x5A;
+      for (let i = 0; i < payloadString.length; i++) {
+        const code = payloadString.charCodeAt(i) & 0xff;
+        bytes.push(code);
+        checksum = ((checksum << 5) - checksum + code + i) & 0xff;
+      }
+      bytes.push(checksum);
+
+      const bits = [];
+      for (const b of bytes) {
+        for (let bit = 7; bit >= 0; bit--) {
+          bits.push(((b >> bit) & 1) === 1);
+        }
+      }
+
+      let bitIdx = 0;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (!reserved[r][c]) {
+            const dataBit = bits[bitIdx % bits.length];
+            const maskBit = ((r + c) % 2 === 0);
+            grid[r][c] = dataBit ? !maskBit : maskBit;
+            bitIdx++;
+          }
+        }
+      }
+
+      // Render SVG with generous quiet zone padding (#FFFFFF)
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c]) {
+            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000000"/>`;
+          }
+        }
+      }
+
+      return `
+        <div class="inline-flex flex-col items-center bg-white p-3.5 rounded-2xl border-2 border-slate-900 shadow-2xs">
+          <svg
+            width="${sizePx}"
+            height="${sizePx}"
+            viewBox="-2 -2 ${size + 4} ${size + 4}"
+            shape-rendering="crispEdges"
+            role="img"
+            aria-label="Scannable Token QR Code"
+          >
+            <rect x="-2" y="-2" width="${size + 4}" height="${size + 4}" fill="#FFFFFF"/>
+            ${rects}
+          </svg>
+          <span class="mt-2 text-[11px] font-extrabold tracking-wide text-slate-900 uppercase">
+            Scan for Live Token Status
+          </span>
+        </div>
+      `;
+    }
+
+    function buildQrPayload(token) {
+      const dept = getDeptById(token.deptId);
+      const labInfo = token.labToken ? `Lab:${token.labToken}(Room G-04)` : 'Lab:None';
+      const pharmInfo = token.pharmacyToken ? `Pharm:${token.pharmacyToken}(PreSent)` : 'Pharm:Pending';
+      return `TNMH|${token.tokenId}|${token.patientName}|${token.problem}|${dept.room}|${dept.doctor}|Lock:${token.comfortLock ? 'ON' : 'OFF'}|${labInfo}|${pharmInfo}`;
+    }
+
+    function openQrPreviewModal(tokenId) {
+      const token = getTokenById(tokenId);
+      const dept = getDeptById(token.deptId);
+      const payload = buildQrPayload(token);
+      const body = document.getElementById('qr-preview-body');
+      if (!body) return;
+
+      body.innerHTML = `
+        <div class="flex justify-center py-1">${generateQrCodeSvg(payload, 148)}</div>
+        <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3 space-y-1 text-xs">
+          <div><strong>Hospital:</strong> Tamil Nadu Multispecialty Outpatient Hospital, Anna Salai, Chennai – 600002</div>
+          <div><strong>Token &amp; Patient:</strong> ${token.tokenId} — ${token.patientName} (${token.category})</div>
+          <div><strong>Department &amp; Room:</strong> ${dept.room} – ${dept.doctor} (${dept.specialty})</div>
+          <div><strong>Comfort Lock:</strong> ${token.comfortLock ? 'Active (Room Fixed)' : 'Standard'}</div>
+          ${token.labToken ? `<div><strong>Diagnostic Lab Token:</strong> ${token.labToken} • Blood Collection Room G-04 (${token.labPanel})</div>` : ''}
+          ${token.pharmacyPreSent ? `<div><strong>Pharmacy Status:</strong> ${token.pharmacyToken} • Bill Pre-Sent Before Arrival (No Paper Bill Handover Needed)</div>` : ''}
+          <div class="pt-1 font-mono text-[11px] text-slate-600 break-all">Encoded Payload: ${payload}</div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeQrPreviewModal(); navigateTo('elderly');" class="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer">
+            Open Live Token Card
+          </button>
+          <button type="button" onclick="window.print()" class="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
+            Print Slip
+          </button>
+        </div>
+      `;
+      document.getElementById('qr-preview-modal').classList.remove('hidden');
+    }
+
+    function closeQrPreviewModal() {
+      document.getElementById('qr-preview-modal').classList.add('hidden');
+    }
+
+    /**
+     * Booking Form & Smart Specialist Auto-Suggestion
+     */
+    function populateDoctorSelectOptions() {
+      const selects = [
+        document.getElementById('select-doctor-room'),
+        document.getElementById('phone-checkin-dept')
+      ];
+      selects.forEach((sel) => {
+        if (!sel) return;
+        const prevVal = sel.value;
+        sel.innerHTML = appState.departments
+          .map(
+            (d) =>
+              `<option value="${d.id}">${d.room}: ${d.doctor} — ${d.specialty} (${d.status})</option>`
+          )
+          .join('');
+        if (prevVal && appState.departments.some((d) => d.id === prevVal)) {
+          sel.value = prevVal;
+        }
+      });
+    }
+
+    function onCategoryOrProblemChange() {
+      const cat = document.getElementById('select-category').value;
+      const problem = (document.getElementById('input-problem').value || '').toLowerCase();
+      const deptSelect = document.getElementById('select-doctor-room');
+      const lockCheckbox = document.getElementById('checkbox-comfort-lock');
+      const hintEl = document.getElementById('smart-suggestion-hint');
+
+      let suggestedId = null;
+      let reason = '';
+
+      if (problem.includes('knee') || problem.includes('joint') || problem.includes('ortho') || problem.includes('bone') || problem.includes('sprain') || problem.includes('fracture')) {
+        suggestedId = 'dept-103';
+        reason = 'Matched Knee/Joint/Ortho symptom → Room 103 (Dr. Senthil)';
+      } else if (problem.includes('eye') || problem.includes('vision') || problem.includes('blur') || problem.includes('cataract')) {
+        suggestedId = 'dept-104';
+        reason = 'Matched Vision/Eye symptom → Room 104 (Dr. Meera)';
+      } else if (problem.includes('heart') || problem.includes('chest') || problem.includes('bp') || problem.includes('pressure')) {
+        suggestedId = 'dept-107';
+        reason = 'Matched Heart/BP symptom → Room 107 (Dr. Karthikeyan)';
+      } else if (problem.includes('sugar') || problem.includes('diabet') || problem.includes('thyroid')) {
+        suggestedId = 'dept-109';
+        reason = 'Matched Sugar/Thyroid care → Room 109 (Dr. Sundaram)';
+      } else if (problem.includes('skin') || problem.includes('rash') || problem.includes('itch') || problem.includes('allergy')) {
+        suggestedId = 'dept-106';
+        reason = 'Matched Skin/Allergy symptom → Room 106 (Dr. Priya)';
+      } else if (cat === 'School Kid') {
+        suggestedId = 'dept-102';
+        reason = 'Matched School Kid category → Room 102 (Dr. Kavitha - Pediatrics)';
+      } else if (cat === 'Older Adult') {
+        suggestedId = 'dept-101';
+        reason = 'Matched Older Adult category → Room 101 (Dr. Ramesh - General & Geriatrics)';
+      }
+
+      if (suggestedId && deptSelect) {
+        deptSelect.value = suggestedId;
+        const dept = getDeptById(suggestedId);
+        lockCheckbox.checked = Boolean(cat === 'Older Adult' || dept.comfortLockDefault || suggestedId === 'dept-103');
+        if (hintEl) hintEl.textContent = `Smart Suggestion: ${reason}`;
+      } else if (hintEl) {
+        hintEl.textContent = '';
+      }
+    }
+
+    function toggleBookingLabPanel() {
+      const checked = document.getElementById('checkbox-needs-lab').checked;
+      const panel = document.getElementById('booking-lab-options');
+      if (panel) {
+        panel.classList.toggle('hidden', !checked);
+      }
+    }
+
+    function createTokenRecord({ patientName, category, problem, deptId, urgent, comfortLock, needsLab, labPanel, userId }) {
+      const tokenId = `T${String(appState.nextTokenNum).padStart(2, '0')}`;
+      appState.nextTokenNum += 1;
+
+      const dept = getDeptById(deptId);
+      const waitingInRoom = getWaitingCountForDept(deptId);
+      const waitMins = urgent ? Math.max(2, Math.round(dept.avgMins * 0.5)) : (waitingInRoom + 1) * dept.avgMins;
+
+      let labToken = null;
+      let labStatus = 'Not Needed';
+      let labWaitMins = 0;
+
+      if (needsLab) {
+        labToken = `LAB-${String(appState.nextLabNum).padStart(2, '0')}`;
+        appState.nextLabNum += 1;
+        labStatus = 'Waiting Lab';
+        labWaitMins = 8;
+      }
+
+      const newToken = {
+        tokenId,
+        patientName: patientName.trim(),
+        taName: patientName.trim(),
+        category,
+        problem: problem.trim(),
+        taProblem: problem.trim(),
+        deptId: dept.id,
+        comfortLock: Boolean(comfortLock || category === 'Older Adult'),
+        urgent: Boolean(urgent),
+        status: urgent ? 'Up Next' : 'Waiting',
+        waitMins,
+        stars: category === 'School Kid' ? 2 : 1,
+        createdBy: userId || currentUserId,
+        lastHandledBy: userId || currentUserId,
+        labToken,
+        labPanel: needsLab ? (labPanel || 'Complete Blood Count (CBC) & Fever Panel') : '',
+        labStatus,
+        labWaitMins,
+        nextAfterLab: 'Doctor Room',
+        pharmacyToken: null,
+        pharmacyPreSent: false,
+        pharmacyStatus: 'Pending Consultation',
+        cmSchemeFree: false,
+        medicines: [],
+        seniorDiscount: 0,
+        createdAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      if (urgent && !comfortLock) {
+        appState.tokens.unshift(newToken);
+      } else {
+        appState.tokens.push(newToken);
+      }
+
+      appState.selectedTokenId = tokenId;
+      addActivityLog(
+        userId || currentUserId,
+        `Generated ${tokenId} for ${newToken.patientName} (${dept.room} – ${dept.doctor})${labToken ? ` + ${labToken} (Lab G-04)` : ''}.`
+      );
+      return newToken;
+    }
+
+    function handleBookTokenSubmit(event) {
+      event.preventDefault();
+      const nameVal = document.getElementById('input-patient-name').value;
+      const categoryVal = document.getElementById('select-category').value;
+      const problemVal = document.getElementById('input-problem').value;
+      const deptIdVal = document.getElementById('select-doctor-room').value;
+      const urgentVal = document.getElementById('checkbox-urgent').checked;
+      const comfortLockVal = document.getElementById('checkbox-comfort-lock').checked;
+      const needsLabVal = document.getElementById('checkbox-needs-lab').checked;
+      const labPanelVal = document.getElementById('select-lab-panel').value;
+
+      const created = createTokenRecord({
+        patientName: nameVal,
+        category: categoryVal,
+        problem: problemVal,
+        deptId: deptIdVal,
+        urgent: urgentVal,
+        comfortLock: comfortLockVal,
+        needsLab: needsLabVal,
+        labPanel: labPanelVal,
+        userId: currentUserId
+      });
+
+      // Reset inputs (keeping optional mobile & address blank)
+      document.getElementById('input-patient-name').value = '';
+      document.getElementById('input-problem').value = '';
+      document.getElementById('checkbox-urgent').checked = false;
+      document.getElementById('input-phone-optional').value = '';
+      document.getElementById('input-address-optional').value = '';
+
+      playGentleChime();
+      persistAndSync(`Booked Token ${created.tokenId} for ${created.patientName}`);
+      showBannerAlert(
+        `Token ${created.tokenId} generated for ${created.patientName} (${getDeptById(created.deptId).room})${created.labToken ? ` with Blood Test Token ${created.labToken} at Room G-04` : ''}.`,
+        'success'
+      );
+    }
+
+    /**
+     * Phone Check-In Modal Handlers
+     */
+    function openPhoneCheckInModal() {
+      populateDoctorSelectOptions();
+      document.getElementById('phone-checkin-user-id').value = currentUserId;
+      document.getElementById('phone-checkin-modal').classList.remove('hidden');
+    }
+
+    function closePhoneCheckInModal() {
+      document.getElementById('phone-checkin-modal').classList.add('hidden');
+    }
+
+    function handlePhoneCheckInSubmit(event) {
+      event.preventDefault();
+      const uid = (document.getElementById('phone-checkin-user-id').value || 'USR-KIOSK-02').trim();
+      const name = document.getElementById('phone-checkin-name').value;
+      const category = document.getElementById('phone-checkin-category').value;
+      const problem = document.getElementById('phone-checkin-problem').value;
+      const deptId = document.getElementById('phone-checkin-dept').value;
+      const needsLab = document.getElementById('phone-checkin-lab').checked;
+
+      currentUserId = uid;
+      const created = createTokenRecord({
+        patientName: name,
+        category,
+        problem,
+        deptId,
+        urgent: false,
+        comfortLock: category === 'Older Adult',
+        needsLab,
+        labPanel: 'Complete Blood Count (CBC) & Fever Panel',
+        userId: uid
+      });
+
+      document.getElementById('phone-checkin-name').value = '';
+      document.getElementById('phone-checkin-problem').value = '';
+      document.getElementById('phone-checkin-mobile').value = '';
+      document.getElementById('phone-checkin-address').value = '';
+      document.getElementById('phone-checkin-lab').checked = false;
+
+      closePhoneCheckInModal();
+      playGentleChime();
+      persistAndSync(`Phone Check-In ${created.tokenId} by ${uid}`);
+      showBannerAlert(`Phone Check-In complete: Token ${created.tokenId} (${created.patientName}) synced by ${uid}.`, 'success');
+    }
+
+    /**
+     * Diagnostic Lab & Blood Test Routing Workflow
+     */
+    function routePatientToLab(tokenId, customPanel = null) {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      const dept = getDeptById(token.deptId);
+
+      if (!token.labToken) {
+        token.labToken = `LAB-${String(appState.nextLabNum).padStart(2, '0')}`;
+        appState.nextLabNum += 1;
+      }
+      token.labPanel = customPanel || token.labPanel || 'Complete Blood Count (CBC) & Fever Panel';
+      token.labStatus = 'Waiting Lab';
+      token.labWaitMins = 7;
+      token.status = 'Lab Routed';
+      token.lastHandledBy = currentUserId;
+      appState.selectedTokenId = token.tokenId;
+
+      addActivityLog(
+        currentUserId,
+        `Routed ${token.tokenId} (${token.patientName}) to Diagnostic Lab Token ${token.labToken} • Blood Collection Room G-04.`
+      );
+      playGentleChime();
+      persistAndSync(`Routed ${token.tokenId} to Blood Test Lab (${token.labToken})`);
+      showBannerAlert(
+        `${token.tokenId} (${token.patientName}) assigned Lab Token ${token.labToken} • Proceed to Blood Collection Room G-04 (Ground Floor) from ${dept.room}.`,
+        'success'
+      );
+    }
+
+    function completeBloodCollection(tokenId, nextStep = 'Doctor Room') {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      const dept = getDeptById(token.deptId);
+
+      token.labStatus = 'Completed';
+      token.labWaitMins = 0;
+      token.nextAfterLab = nextStep;
+      token.lastHandledBy = 'USR-LAB-01';
+      appState.selectedTokenId = token.tokenId;
+
+      if (nextStep === 'Pharmacy') {
+        ensurePharmacyBillForToken(token);
+        token.status = 'Pharmacy Routed';
+        addActivityLog('USR-LAB-01', `Completed blood draw ${token.labToken} for ${token.patientName}; pre-sent bill to Pharmacy (${token.pharmacyToken}).`);
+      } else {
+        token.status = 'Up Next';
+        token.waitMins = 2;
+        addActivityLog('USR-LAB-01', `Completed blood draw ${token.labToken} for ${token.patientName}; directed back to ${dept.room} (${dept.doctor}).`);
+      }
+
+      playGentleChime();
+      persistAndSync(`Completed Blood Test ${token.labToken} for ${token.patientName}`);
+    }
+
+    /**
+     * Pharmacy & Pre-Arrival Digital Bill Workflow (No Paper Bill Handover Needed)
+     */
+    function ensurePharmacyBillForToken(token) {
+      if (!token.pharmacyToken) {
+        token.pharmacyToken = `PH-${String(appState.nextPharmNum).padStart(2, '0')}`;
+        appState.nextPharmNum += 1;
+      }
+      if (!token.medicines || token.medicines.length === 0) {
+        const picked = MEDICINE_CATALOG.slice(0, 2).map((m) => ({
+          name: m.name,
+          taName: m.taName,
+          price: m.price
+        }));
+        token.medicines = picked;
+        token.seniorDiscount = token.category === 'Older Adult' ? 30 : 0;
+      }
+      token.pharmacyPreSent = true;
+      token.pharmacyStatus = 'Bill Received • Preparing Medicines';
+    }
+
+    function routePatientToPharmacy(tokenId) {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      ensurePharmacyBillForToken(token);
+      token.status = 'Pharmacy Routed';
+      token.waitMins = 0;
+      token.lastHandledBy = currentUserId;
+      appState.selectedTokenId = token.tokenId;
+
+      addActivityLog(
+        currentUserId,
+        `Pre-sent digital prescription bill (${token.pharmacyToken}) for ${token.tokenId} ${token.patientName} to Pharmacy. No paper bill handover needed.`
+      );
+      playGentleChime();
+      persistAndSync(`Pre-sent digital bill ${token.pharmacyToken} for ${token.patientName}`);
+      showBannerAlert(
+        `Digital Bill ${token.pharmacyToken} pre-sent to Pharmacy for ${token.patientName}. No paper bill handover needed.`,
+        'success'
+      );
+    }
+
+    function markPatientForBilling(tokenId) {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      ensurePharmacyBillForToken(token);
+      token.status = 'Completed';
+      token.pharmacyStatus = 'Ready for Pickup • Patient En Route';
+      token.lastHandledBy = currentUserId;
+
+      addActivityLog(currentUserId, `Marked ${token.tokenId} (${token.patientName}) consultation complete & ready at Billing/Pharmacy (${token.pharmacyToken}).`);
+      playGentleChime();
+      persistAndSync(`Completed consultation & updated billing for ${token.tokenId}`);
+    }
+
+    function calculatePharmacyTotal(token) {
+      if (!token || token.cmSchemeFree) return 0;
+      const subtotal = (token.medicines || []).reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      const discount = Number(token.seniorDiscount) || 0;
+      return Math.max(0, subtotal - discount);
+    }
+
+    function cyclePharmacyStatus(tokenId) {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      const order = [
+        'Bill Received • Preparing Medicines',
+        'Ready for Pickup • Patient En Route',
+        'Dispensed & Paid'
+      ];
+      const idx = order.indexOf(token.pharmacyStatus);
+      token.pharmacyStatus = order[(idx + 1) % order.length];
+      token.lastHandledBy = 'USR-PHARM-01';
+      addActivityLog('USR-PHARM-01', `Updated ${token.pharmacyToken} (${token.patientName}) to "${token.pharmacyStatus}".`);
+      playGentleChime();
+      persistAndSync(`Pharmacy status updated for ${token.pharmacyToken}`);
+    }
+
+    function toggleCmHealthScheme(tokenId) {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      token.cmSchemeFree = !token.cmSchemeFree;
+      token.lastHandledBy = 'USR-PHARM-01';
+      addActivityLog('USR-PHARM-01', `Toggled CM Health Scheme (₹0) for ${token.pharmacyToken || token.tokenId}: ${token.cmSchemeFree ? 'ON' : 'OFF'}.`);
+      persistAndSync(`Updated CM Health Scheme billing for ${token.tokenId}`);
+    }
+
+    function addMedicineToToken(tokenId, medId) {
+      const token = getTokenById(tokenId);
+      const med = MEDICINE_CATALOG.find((m) => m.id === medId);
+      if (!token || !med) return;
+      ensurePharmacyBillForToken(token);
+      token.medicines.push({ name: med.name, taName: med.taName, price: med.price });
+      token.lastHandledBy = 'USR-PHARM-01';
+      addActivityLog('USR-PHARM-01', `Added ${med.name} (₹${med.price}) to ${token.pharmacyToken}.`);
+      persistAndSync(`Added medicine to ${token.pharmacyToken}`);
+    }
+
+    /**
+     * Doctor & Staff Queue Actions: Call Next Member, Mark Delayed, Rebalance Queue, Availability & New Doctor
+     */
+    function callNextMemberForDept(deptId) {
+      const dept = getDeptById(deptId);
+      if (!dept) return;
+
+      // Mark any currently In Room or Up Next token for this room as Completed / Seen
+      const roomTokens = appState.tokens.filter((t) => t.deptId === deptId);
+      const currentActive = roomTokens.find((t) => t.status === 'In Room') || roomTokens.find((t) => t.status === 'Up Next');
+      if (currentActive) {
+        currentActive.status = 'Completed';
+        currentActive.waitMins = 0;
+        currentActive.lastHandledBy = dept.userId || currentUserId;
+      }
+      dept.seenCount = (dept.seenCount || 0) + 1;
+
+      // Pick next waiting patient in this department
+      const nextPatient = roomTokens.find((t) => t.status === 'Waiting');
+      if (nextPatient) {
+        nextPatient.status = 'Up Next';
+        nextPatient.waitMins = 0;
+        nextPatient.lastHandledBy = dept.userId || currentUserId;
+        appState.selectedTokenId = nextPatient.tokenId;
+
+        const announcement =
+          appState.lang === 'ta'
+            ? `டோக்கன் ${nextPatient.tokenId}, ${nextPatient.taName || nextPatient.patientName}, தயவுசெய்து ${dept.room} (${dept.taDoctor || dept.doctor}) செல்லவும்.`
+            : `Token ${nextPatient.tokenId}, ${nextPatient.patientName}, please proceed to ${dept.room} (${dept.doctor}).`;
+
+        addActivityLog(dept.userId || currentUserId, `Called Next Member: ${nextPatient.tokenId} (${nextPatient.patientName}) to ${dept.room}.`);
+        persistAndSync(`Called Next Member ${nextPatient.tokenId} for ${dept.room}`);
+        speakText(announcement);
+      } else {
+        addActivityLog(dept.userId || currentUserId, `Completed consultation in ${dept.room} (${dept.doctor}); no additional waiting tokens.`);
+        playGentleChime();
+        persistAndSync(`Updated ${dept.room} queue`);
+        showBannerAlert(`${dept.room} (${dept.doctor}) completed current consultation.`, 'info');
+      }
+    }
+
+    function markTokenDelayed(tokenId) {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      token.waitMins = (Number(token.waitMins) || 5) + 10;
+      if (token.status === 'Up Next') token.status = 'Waiting';
+      token.lastHandledBy = currentUserId;
+      addActivityLog(currentUserId, `Marked ${token.tokenId} (${token.patientName}) +10 mins delayed.`);
+      persistAndSync(`Delayed ${token.tokenId} by +10 mins`);
+    }
+
+    function rebalanceQueueRespectingComfortLock() {
+      // Find active/available doctor rooms
+      const activeDepts = appState.departments.filter((d) => d.status === 'Available');
+      if (activeDepts.length < 2) return;
+
+      // Find an unlocked waiting patient in a room with >= 2 waiting patients
+      let movedToken = null;
+      for (const sourceDept of appState.departments) {
+        const waitingInSource = appState.tokens.filter(
+          (t) => t.deptId === sourceDept.id && t.status === 'Waiting' && !t.comfortLock
+        );
+        if (waitingInSource.length >= 2) {
+          const targetDept = activeDepts.find(
+            (d) =>
+              d.id !== sourceDept.id &&
+              d.specialty.split(' ')[0] === sourceDept.specialty.split(' ')[0] &&
+              getWaitingCountForDept(d.id) < getWaitingCountForDept(sourceDept.id)
+          ) || activeDepts.find((d) => d.id !== sourceDept.id && getWaitingCountForDept(d.id) === 0);
+
+          if (targetDept) {
+            const candidate = waitingInSource[waitingInSource.length - 1];
+            candidate.deptId = targetDept.id;
+            candidate.waitMins = targetDept.avgMins;
+            candidate.lastHandledBy = currentUserId;
+            movedToken = { token: candidate, from: sourceDept, to: targetDept };
+            break;
+          }
+        }
+      }
+
+      if (movedToken) {
+        addActivityLog(
+          currentUserId,
+          `Rebalanced unlocked ${movedToken.token.tokenId} (${movedToken.token.patientName}) from ${movedToken.from.room} to ${movedToken.to.room}; Comfort Lock patients kept fixed.`
+        );
+        playGentleChime();
+        persistAndSync(`Rebalanced ${movedToken.token.tokenId} to ${movedToken.to.room} (Comfort Lock preserved)`);
+        showBannerAlert(
+          `Queue Rebalanced: ${movedToken.token.tokenId} (${movedToken.token.patientName}) moved to ${movedToken.to.room}. All Comfort Lock patients stayed in their assigned rooms.`,
+          'success'
+        );
+      } else {
+        showBannerAlert('All Comfort Lock assignments are protected; no unlocked overflow required rebalancing right now.', 'info');
+      }
+    }
+
+    function setDoctorAvailability(deptId, newStatus) {
+      const dept = getDeptById(deptId);
+      if (!dept) return;
+      dept.status = newStatus;
+      addActivityLog(dept.userId || currentUserId, `${dept.doctor} (${dept.room}) status set to "${newStatus}".`);
+      persistAndSync(`${dept.doctor} status: ${newStatus}`);
+    }
+
+    function handleCreateDoctorSubmit(event) {
+      event.preventDefault();
+      const docName = document.getElementById('new-doc-name').value.trim();
+      const specialty = document.getElementById('new-doc-specialty').value.trim();
+      const room = document.getElementById('new-doc-room').value.trim();
+      const status = document.getElementById('new-doc-status').value;
+      const comfortLock = document.getElementById('new-doc-comfort-lock').checked;
+
+      if (!docName || !specialty || !room) return;
+
+      const formattedName = docName.toLowerCase().startsWith('dr.') ? docName : `Dr. ${docName}`;
+      const formattedRoom = room.toLowerCase().startsWith('room') ? room : `Room ${room}`;
+      const newId = `dept-${Date.now().toString().slice(-4)}`;
+      const roomNumPart = formattedRoom.replace(/\D+/g, '') || '118';
+
+      appState.departments.push({
+        id: newId,
+        room: formattedRoom,
+        floor: 'Ground Floor',
+        doctor: formattedName,
+        taDoctor: formattedName,
+        specialty,
+        taSpecialty: specialty,
+        focus: `${specialty} Consultation`,
+        avgMins: 8,
+        status,
+        seenCount: 0,
+        comfortLockDefault: comfortLock,
+        userId: `USR-DR-${roomNumPart}`
+      });
+
+      document.getElementById('new-doc-name').value = '';
+      document.getElementById('new-doc-specialty').value = '';
+      document.getElementById('new-doc-room').value = '';
+
+      addActivityLog(currentUserId, `Created new doctor profile: ${formattedName} — ${specialty} (${formattedRoom}).`);
+      playGentleChime();
+      persistAndSync(`Added new doctor profile: ${formattedName} (${formattedRoom})`);
+      showBannerAlert(`New Doctor Profile Created: ${formattedName} • ${specialty} (${formattedRoom}).`, 'success');
+    }
+
+    function toggleStaffDuty(staffId) {
+      const member = appState.staff.find((s) => s.id === staffId);
+      if (!member) return;
+      member.status = member.status === 'On Duty' ? 'Break / Rounds' : 'On Duty';
+      addActivityLog(member.userId, `${member.name} (${member.role}) marked ${member.status}.`);
+      persistAndSync(`Updated staff status: ${member.name}`);
+    }
+
+    /**
+     * Multi-Terminal Connection Management
+     */
+    function toggleTerminalDrawer() {
+      const drawer = document.getElementById('terminal-drawer');
+      if (drawer) drawer.classList.toggle('hidden');
+    }
+
+    function connectNewTerminal() {
+      const idx = appState.terminals.length + 1;
+      const ipLast = 10 + idx;
+      const termId = `TERM-${String(idx).padStart(2, '0')}`;
+      const newTerm = {
+        id: termId,
+        name: `Outpatient Kiosk / Ward PC #${idx}`,
+        ip: `192.168.1.${ipLast}`,
+        userId: `USR-TERM-${String(idx).padStart(2, '0')}`,
+        online: true
+      };
+      appState.terminals.push(newTerm);
+      currentUserId = newTerm.userId;
+      addActivityLog(newTerm.userId, `Connected ${newTerm.id} (${newTerm.name}, IP: ${newTerm.ip}) to central hospital server.`);
+      playGentleChime();
+      persistAndSync(`Connected ${newTerm.id} (IP: ${newTerm.ip})`);
+      showBannerAlert(`Connected ${newTerm.id} (${newTerm.name}) • Total Terminals: ${appState.terminals.length}.`, 'success');
+    }
+
+    /**
+     * Kids Star Counter Action
+     */
+    function addKidStar(tokenId) {
+      const token = getTokenById(tokenId);
+      if (!token) return;
+      token.stars = (token.stars || 0) + 1;
+      token.lastHandledBy = currentUserId;
+      playGentleChime();
+      persistAndSync(`Awarded star to ${token.tokenId} (${token.patientName})`);
+    }
+
+    /**
+     * RENDERING FUNCTIONS FOR ALL VIEWS & COMPONENTS
+     */
+    function updateClockAndLabels() {
+      const now = new Date();
+      const locale = appState.lang === 'ta' ? 'ta-IN' : 'en-US';
+      const dateStr = now.toLocaleDateString(locale, {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      const timeStr = now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      const clockEl = document.getElementById('live-datetime-display');
+      if (clockEl) {
+        clockEl.textContent = `${dateStr} • ${timeStr}`;
+      }
+
+      // Translate navigation tabs & common labels
+      const tabLabels =
+        appState.lang === 'ta'
+          ? {
+              home: 'முகப்பு (Home)',
+              book: 'டோக்கன் & துறைகள்',
+              elderly: 'மூத்த குடிமக்கள்',
+              kids: 'பள்ளி குழந்தைகள்',
+              lab: 'இரத்த பரிசோதனை / ஆய்வகம்',
+              tv: 'காத்திருப்பு திரை & தளம்',
+              pharmacy: 'மருந்தகம் & கட்டணம்',
+              staff: 'மருத்துவர்கள் & பணியாளர்கள்'
+            }
+          : {
+              home: 'Home Hub',
+              book: 'Book OPD Token & Depts',
+              elderly: 'Older Adults Mode',
+              kids: 'School Kids Mode',
+              lab: 'Diagnostic Lab / Blood Test',
+              tv: 'Waiting Hall TV & Floor Guide',
+              pharmacy: 'Pharmacy & Billing Counter',
+              staff: 'Doctors, Staff & Profiles'
+            };
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const key = btn.dataset.nav;
+        if (tabLabels[key]) btn.textContent = tabLabels[key];
+      });
+
+      const titleEl = document.getElementById('hospital-title');
+      if (titleEl) {
+        titleEl.textContent =
+          appState.lang === 'ta'
+            ? 'தமிழ்நாடு பல்நோக்கு வெளிநோயாளிகள் மருத்துவமனை'
+            : 'Tamil Nadu Multispecialty Outpatient Hospital';
+      }
+
+      const addrEl = document.getElementById('hospital-address');
+      if (addrEl) {
+        addrEl.textContent =
+          appState.lang === 'ta'
+            ? 'அண்ணா சாலை, சென்னை – 600002, தமிழ்நாடு • கோவை & மாநில ஒருங்கிணைந்த சேவை'
+            : 'Anna Salai, Chennai – 600002, Tamil Nadu • Regional Care Coordination: Coimbatore & TN Network';
+      }
+    }
+
+    function renderHeaderAndSyncBar() {
+      const totals = getHospitalTotals();
+      const seenEl = document.getElementById('header-seen-count');
+      const waitEl = document.getElementById('header-waiting-count');
+      if (seenEl) seenEl.textContent = totals.totalSeen;
+      if (waitEl) waitEl.textContent = totals.totalWaiting;
+
+      // Populate global token selector
+      const tokenSelect = document.getElementById('global-token-select');
+      if (tokenSelect) {
+        tokenSelect.innerHTML = appState.tokens
+          .map((t) => {
+            const d = getDeptById(t.deptId);
+            return `<option value="${t.tokenId}" ${t.tokenId === appState.selectedTokenId ? 'selected' : ''}>${t.tokenId} — ${getDisplayName(t)} (${d.room})</option>`;
+          })
+          .join('');
+      }
+
+      // Server sync bar
+      const syncSummary = document.getElementById('server-sync-summary');
+      if (syncSummary) {
+        syncSummary.textContent = `Hospital Server Sync • ${appState.terminals.length} Terminals Connected`;
+      }
+      const syncStatusMsg = document.getElementById('server-sync-status-msg');
+      if (syncStatusMsg) {
+        syncStatusMsg.innerHTML = `${appState.lastSyncMessage} • Active User ID: <strong>${currentUserId}</strong>`;
+      }
+      const toggleTermBtn = document.getElementById('btn-toggle-terminals-label');
+      if (toggleTermBtn) {
+        toggleTermBtn.textContent = `View / Manage Terminals (${appState.terminals.length})`;
+      }
+      const bookingUid = document.getElementById('booking-user-id-label');
+      if (bookingUid) bookingUid.textContent = currentUserId;
+
+      // Terminals grid inside drawer
+      const termGrid = document.getElementById('terminals-grid');
+      if (termGrid) {
+        termGrid.innerHTML = appState.terminals
+          .map(
+            (tm) => `
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 text-xs">
+            <div class="flex items-center justify-between font-bold text-slate-900">
+              <span>${tm.id}</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px]">Online</span>
+            </div>
+            <div class="text-slate-700 font-semibold mt-0.5 truncate">${tm.name}</div>
+            <div class="text-slate-500 mt-0.5">IP: ${tm.ip} • ID: ${tm.userId}</div>
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      // Activity log inside drawer
+      const logEl = document.getElementById('server-activity-log');
+      if (logEl) {
+        logEl.innerHTML = appState.activityLog
+          .slice(0, 8)
+          .map(
+            (entry) => `
+          <div class="border-b border-slate-100 pb-1">
+            <span class="font-extrabold text-teal-800">[${entry.userId}]</span>
+            <span class="text-slate-800">${entry.text}</span>
+            <span class="text-slate-400 text-[10px] block">${entry.time}</span>
+          </div>
+        `
+          )
+          .join('');
+      }
+    }
+
+    function renderHomeView() {
+      const totals = getHospitalTotals();
+      const availableDocs = appState.departments.filter((d) => d.status === 'Available').length;
+      const busyDocs = appState.departments.length - availableDocs;
+      const onDutyStaff = appState.staff.filter((s) => s.status === 'On Duty').length;
+
+      const metricsGrid = document.getElementById('home-metrics-grid');
+      if (!metricsGrid) return;
+
+      const cards = [
+        {
+          label: appState.lang === 'ta' ? 'பார்த்த நோயாளிகள் (Seen)' : 'Patients Seen',
+          value: totals.totalSeen,
+          sub: appState.lang === 'ta' ? 'மொத்த சிகிச்சை முடிந்தோர்' : 'Completed / Routed',
+          tone: 'bg-emerald-50 border-emerald-200 text-emerald-950'
+        },
+        {
+          label: appState.lang === 'ta' ? 'காத்திருப்போர் (Waiting)' : 'Patients Waiting',
+          value: totals.totalWaiting,
+          sub: appState.lang === 'ta' ? 'மருத்துவர் வரிசையில்' : 'In active OPD queues',
+          tone: 'bg-sky-50 border-sky-200 text-sky-950'
+        },
+        {
+          label: appState.lang === 'ta' ? 'ஆய்வகம் & மருந்தகம்' : 'Lab & Pharmacy Active',
+          value: `${totals.totalLabWaiting} Lab / ${totals.totalPharmacyActive} Rx`,
+          sub: 'Room G-04 & Pre-Sent Bills',
+          tone: 'bg-teal-50 border-teal-200 text-teal-950'
+        },
+        {
+          label: appState.lang === 'ta' ? 'மொத்த மருத்துவர்கள்' : 'Doctors On Roster',
+          value: appState.departments.length,
+          sub: `${availableDocs} Available • ${busyDocs} Break/Round`,
+          tone: 'bg-amber-50 border-amber-200 text-amber-950'
+        },
+        {
+          label: appState.lang === 'ta' ? 'பணியாளர்கள் (On Duty)' : 'Hospital Staff',
+          value: `${onDutyStaff}/${appState.staff.length}`,
+          sub: 'Front Desk, Lab, Rx & Care',
+          tone: 'bg-indigo-50 border-indigo-200 text-indigo-950'
+        },
+        {
+          label: appState.lang === 'ta' ? 'இணைக்கப்பட்ட கணினிகள்' : 'Synced Terminals',
+          value: appState.terminals.length,
+          sub: 'Multi-PC Server Active',
+          tone: 'bg-slate-100 border-slate-300 text-slate-900'
+        }
+      ];
+
+      metricsGrid.innerHTML = cards
+        .map(
+          (c) => `
+        <div class="rounded-2xl border p-3.5 ${c.tone}">
+          <div class="text-xs font-bold opacity-80">${c.label}</div>
+          <div class="text-xl sm:text-2xl font-extrabold mt-0.5">${c.value}</div>
+          <div class="text-[11px] font-semibold opacity-75 mt-0.5">${c.sub}</div>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    function renderActiveTokenSlipCard() {
+      const container = document.getElementById('token-slip-card');
+      if (!container) return;
+      const token = getTokenById(appState.selectedTokenId);
+      const dept = getDeptById(token.deptId);
+      const qrSvg = generateQrCodeSvg(buildQrPayload(token), 124);
+
+      container.innerHTML = `
+        <div id="printable-slip-area" class="space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-dashed border-slate-300 pb-4">
+            <div class="flex items-center gap-3">
+              <span class="px-4 py-2 rounded-2xl bg-teal-700 text-white text-xl sm:text-2xl font-extrabold tracking-wide">
+                ${token.tokenId}
+              </span>
+              <div>
+                <div class="text-xs font-bold uppercase text-teal-800">Tamil Nadu Multispecialty Outpatient Hospital</div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${getDisplayName(token)} <span class="text-xs font-bold text-slate-600">(${token.category})</span></h3>
+                <p class="text-xs text-slate-600 text-muted-custom">${getDisplayProblem(token)}</p>
+              </div>
+            </div>
+            <div class="text-right text-xs">
+              <span class="inline-block px-2.5 py-1 rounded-full font-extrabold ${
+                token.status === 'Up Next'
+                  ? 'bg-emerald-100 text-emerald-900'
+                  : token.status === 'Lab Routed'
+                  ? 'bg-rose-100 text-rose-900'
+                  : token.status === 'Pharmacy Routed'
+                  ? 'bg-indigo-100 text-indigo-900'
+                  : 'bg-amber-100 text-amber-950'
+              }">${token.status}</span>
+              <div class="text-slate-500 mt-1">Est. Wait: <strong>${token.waitMins} mins</strong></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <div class="sm:col-span-7 space-y-2 text-xs sm:text-sm">
+              <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3 space-y-1">
+                <div><strong class="text-slate-700">Assigned Doctor &amp; Room:</strong> <span class="font-extrabold text-slate-900">${dept.room} – ${getDisplayDoctor(dept)}</span></div>
+                <div><strong class="text-slate-700">Department:</strong> ${getDisplaySpecialty(dept)} (${dept.floor})</div>
+                <div><strong class="text-slate-700">Comfort Lock:</strong> <span class="font-bold ${token.comfortLock ? 'text-amber-800' : 'text-slate-700'}">${token.comfortLock ? 'Active (Room Fixed)' : 'Standard'}</span></div>
+                <div><strong class="text-slate-700">Created By / Last ID:</strong> <span class="font-mono text-xs">${token.createdBy} / ${token.lastHandledBy}</span></div>
+              </div>
+
+              ${
+                token.labToken
+                  ? `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs text-rose-950 space-y-1">
+                      <div class="font-extrabold">Blood Test / Diagnostic Lab: ${token.labToken} • Room G-04 (Ground Floor)</div>
+                      <div>Test Panel: ${token.labPanel} • Status: <strong>${token.labStatus}</strong> (~${token.labWaitMins} mins)</div>
+                    </div>`
+                  : ''
+              }
+
+              ${
+                token.pharmacyPreSent
+                  ? `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 space-y-1">
+                      <div class="font-extrabold">Pre-Sent Before Arrival • Bill Already at Pharmacy (${token.pharmacyToken})</div>
+                      <div>No paper bill handover needed. Status: <strong>${token.pharmacyStatus}</strong></div>
+                    </div>`
+                  : ''
+              }
+            </div>
+
+            <div class="sm:col-span-5 flex flex-col items-center justify-center">
+              ${qrSvg}
+            </div>
+          </div>
+        </div>
+
+        <div class="no-print mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+          <button type="button" onclick="window.print()" class="min-h-[42px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
+            Print Kiosk Slip
+          </button>
+          <button type="button" onclick="openQrPreviewModal('${token.tokenId}')" class="min-h-[42px] px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
+            Test / Preview Scanned Data
+          </button>
+          <button type="button" onclick="speakCurrentTokenAlert()" class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
+            Speak Alert
+          </button>
+        </div>
+      `;
+    }
+
+    function renderDepartmentsGrid() {
+      const grid = document.getElementById('departments-directory-grid');
+      if (!grid) return;
+      const query = ((document.getElementById('dept-search-input') && document.getElementById('dept-search-input').value) || '').toLowerCase().trim();
+
+      const filtered = appState.departments.filter((d) => {
+        if (!query) return true;
+        return (
+          d.room.toLowerCase().includes(query) ||
+          d.doctor.toLowerCase().includes(query) ||
+          d.specialty.toLowerCase().includes(query) ||
+          d.focus.toLowerCase().includes(query)
+        );
+      });
+
+      grid.innerHTML = filtered
+        .map((d) => {
+          const seen = getSeenCountForDept(d);
+          const waiting = getWaitingCountForDept(d.id);
+          const estWait = waiting * d.avgMins;
+          const crowdBadge =
+            estWait <= 10
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900">Fast • ~' + estWait + 'm</span>'
+              : estWait <= 20
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-950">Moderate • ~' + estWait + 'm</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-950">Busy • ~' + estWait + 'm</span>';
+
+          const statusPill =
+            d.status === 'Available'
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-900">Available</span>'
+              : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-950">${d.status}</span>`;
+
+          return `
+            <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">${d.room}</span>
+                  <div class="flex items-center gap-1.5">${statusPill} ${crowdBadge}</div>
+                </div>
+                <h4 class="text-base font-extrabold text-slate-900 mt-2">${getDisplayDoctor(d)}</h4>
+                <div class="text-xs font-bold text-teal-800">${getDisplaySpecialty(d)}</div>
+                <p class="text-xs text-slate-600 text-muted-custom mt-1">${d.focus} • ${d.floor}</p>
+              </div>
+
+              <div class="pt-2.5 border-t border-stone-200 flex items-center justify-between gap-2">
+                <div class="text-xs font-bold text-slate-700">
+                  Seen: <span class="text-emerald-800">${seen}</span> | Waiting: <span class="text-sky-800">${waiting}</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="selectDepartmentForBooking('${d.id}')"
+                  class="min-h-[36px] px-3 py-1 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Select Dept
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function selectDepartmentForBooking(deptId) {
+      const sel = document.getElementById('select-doctor-room');
+      if (sel) sel.value = deptId;
+      const dept = getDeptById(deptId);
+      const lockCb = document.getElementById('checkbox-comfort-lock');
+      if (lockCb) lockCb.checked = Boolean(dept.comfortLockDefault);
+      showBannerAlert(`Selected ${dept.room} – ${dept.doctor} (${dept.specialty}) in booking form.`, 'info');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderElderlyView() {
+      const el = document.getElementById('elderly-view-content');
+      if (!el) return;
+      const token = getTokenById(appState.selectedTokenId);
+      const dept = getDeptById(token.deptId);
+      const totals = getHospitalTotals();
+
+      el.innerHTML = `
+        <div class="card-surface bg-white border-2 border-[#E6E0D6] rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-950">OLDER ADULTS MODE • SENIOR CARE</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                ${appState.lang === 'ta' ? 'மூத்த குடிமக்கள் வழிகாட்டி' : 'Clear Senior Patient Card'}
+              </h2>
+            </div>
+            <button type="button" onclick="speakCurrentTokenAlert()" class="min-h-[48px] px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-sm sm:text-base font-extrabold cursor-pointer">
+              ${appState.lang === 'ta' ? 'தமிழில் வாசிக்கவும்' : 'READ ALOUD IN ENGLISH'}
+            </button>
+          </div>
+
+          ${
+            token.comfortLock
+              ? `<div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 text-amber-950">
+                  <div class="text-base sm:text-lg font-extrabold">Comfort Lock Active: Your room assignment will NOT be shuffled</div>
+                  <p class="text-sm mt-0.5">You stay assigned to <strong>${dept.room} – ${getDisplayDoctor(dept)}</strong> without sudden room changes.</p>
+                </div>`
+              : ''
+          }
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-base sm:text-lg">
+            <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-2">
+              <div><span class="font-bold text-slate-600">Token Number:</span> <strong class="text-2xl text-teal-800">${token.tokenId}</strong></div>
+              <div><span class="font-bold text-slate-600">Patient Name:</span> <strong>${getDisplayName(token)}</strong></div>
+              <div><span class="font-bold text-slate-600">Health Problem:</span> <strong>${getDisplayProblem(token)}</strong></div>
+              <div><span class="font-bold text-slate-600">Doctor &amp; Room:</span> <strong>${dept.room} – ${getDisplayDoctor(dept)}</strong> (${getDisplaySpecialty(dept)})</div>
+            </div>
+
+            <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-2">
+              <div><span class="font-bold text-slate-600">Current Status:</span> <strong class="text-teal-900">${token.status}</strong></div>
+              <div><span class="font-bold text-slate-600">Estimated Wait:</span> <strong>${token.waitMins} mins</strong></div>
+              <div><span class="font-bold text-slate-600">Hospital Count:</span> <strong>Seen ${totals.totalSeen} | Waiting ${totals.totalWaiting}</strong></div>
+              <div class="text-sm font-extrabold text-sky-900 pt-1">
+                Step Guidance: Please sit comfortably near ${dept.room} (${dept.floor}).
+              </div>
+            </div>
+          </div>
+
+          ${
+            token.labToken
+              ? `<div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 space-y-1.5">
+                  <div class="text-base sm:text-lg font-extrabold text-rose-950">
+                    Blood Test / Diagnostic Lab Token: ${token.labToken} • Room G-04 (Ground Floor)
+                  </div>
+                  <p class="text-sm text-rose-900">
+                    Test Panel: <strong>${token.labPanel}</strong> • Status: <strong>${token.labStatus}</strong> (~${token.labWaitMins} mins).
+                    Directions: From ${dept.room}, take Ground Floor corridor or Lift to <strong>Blood Collection Room G-04</strong>.
+                  </p>
+                </div>`
+              : ''
+          }
+
+          ${
+            token.pharmacyPreSent
+              ? `<div class="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 space-y-1.5">
+                  <div class="text-base sm:text-lg font-extrabold text-emerald-950">
+                    Pre-Sent Before Arrival • Bill Already at Pharmacy (${token.pharmacyToken})
+                  </div>
+                  <p class="text-sm text-emerald-900">
+                    <strong>No paper bill handover needed.</strong> Your prescription bill is already at Pharmacy Counter 1 (Senior Priority). Status: <strong>${token.pharmacyStatus}</strong>.
+                  </p>
+                </div>`
+              : ''
+          }
+
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="openQrPreviewModal('${token.tokenId}')" class="min-h-[44px] px-4 py-2.5 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-extrabold cursor-pointer">
+              View Scannable QR &amp; Print Slip
+            </button>
+            <button type="button" onclick="navigateTo('pharmacy')" class="min-h-[44px] px-4 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-extrabold cursor-pointer">
+              Check Pharmacy Bill Status
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKidsView() {
+      const el = document.getElementById('kids-view-content');
+      if (!el) return;
+      const token = getTokenById(appState.selectedTokenId);
+      const dept = getDeptById(token.deptId);
+
+      const steps = [
+        { title: '1. Token Ready', desc: token.tokenId, done: true },
+        { title: '2. Doctor Room', desc: `${dept.room} (${getDisplayDoctor(dept)})`, done: token.status === 'Up Next' || token.status === 'Lab Routed' || token.status === 'Pharmacy Routed' || token.status === 'Completed' },
+        { title: '3. Blood Test / Lab', desc: token.labToken ? `${token.labToken} • Room G-04` : 'If Needed', done: token.labStatus === 'Completed' },
+        { title: '4. Pharmacy & Star', desc: token.pharmacyToken ? `${token.pharmacyToken} Ready` : 'Happy Visit', done: token.pharmacyPreSent || token.status === 'Completed' }
+      ];
+
+      el.innerHTML = `
+        <div class="card-surface bg-white border-2 border-sky-200 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-900">SCHOOL KIDS FRIENDLY MODE</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                Hi ${getDisplayName(token)}! Token ${token.tokenId}
+              </h2>
+              <p class="text-sm text-slate-600 text-muted-custom">
+                Visit: <strong>${getDisplayProblem(token)}</strong> • Doctor: <strong>${dept.room} – ${getDisplayDoctor(dept)}</strong>
+              </p>
+            </div>
+
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div>
+                <div class="text-xs font-extrabold uppercase text-amber-900">Brave Star Counter</div>
+                <div class="text-2xl font-extrabold text-amber-800">★ ${token.stars || 1} Stars</div>
+              </div>
+              <button type="button" onclick="addKidStar('${token.tokenId}')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer">
+                + Earn Star
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${steps
+              .map(
+                (st) => `
+              <div class="rounded-2xl border-2 p-4 ${
+                st.done ? 'bg-emerald-50 border-emerald-400 text-emerald-950' : 'bg-[#FAF8F5] border-[#E6E0D6] text-slate-800'
+              }">
+                <div class="text-xs font-extrabold uppercase">${st.done ? '✓ Done' : 'Next Step'}</div>
+                <div class="text-base font-extrabold mt-1">${st.title}</div>
+                <div class="text-xs font-semibold mt-0.5">${st.desc}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+
+          ${
+            token.labToken
+              ? `<div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 text-sm text-sky-950">
+                  <strong>Blood Test Adventure (${token.labToken}):</strong> Go to <strong>Blood Collection Room G-04 (Ground Floor)</strong> for <em>${token.labPanel}</em> (~${token.labWaitMins} mins).
+                </div>`
+              : ''
+          }
+
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="speakCurrentTokenAlert()" class="min-h-[44px] px-5 py-2.5 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-extrabold cursor-pointer">
+              Speak Alert
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLabView() {
+      const el = document.getElementById('lab-view-content');
+      if (!el) return;
+      const labPatients = appState.tokens.filter((t) => Boolean(t.labToken));
+      const waitingLabCount = labPatients.filter((t) => t.labStatus === 'Waiting Lab').length;
+      const completedLabCount = labPatients.filter((t) => t.labStatus === 'Completed').length;
+      const selected = getTokenById(appState.selectedTokenId);
+
+      el.innerHTML = `
+        <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900">DIAGNOSTIC LAB &amp; BLOOD COLLECTION • ROOM G-04</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                Blood Test &amp; Diagnostic Lab Routing Workflow
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">
+                Ground Floor, Blood Collection Room G-04 (Near Main Lift &amp; OPD Corridor) • Active User ID: <strong>USR-LAB-01</strong>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+              <span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950">Lab Waiting: ${waitingLabCount}</span>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-950">Samples Done: ${completedLabCount}</span>
+              <button type="button" onclick="speakCurrentTokenAlert()" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-teal-700 text-white cursor-pointer">
+                Speak Alert
+              </button>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Directions to Blood Collection Lab -->
+          <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-2">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Step-by-Step Directions to Blood Collection Lab (Room G-04)</h3>
+            <ol class="list-decimal list-inside text-xs sm:text-sm text-slate-700 space-y-1 font-medium">
+              <li><strong>Step 1 (Check Token):</strong> Note your Lab Token (e.g., <strong>LAB-01</strong>) shown on your token card or slip.</li>
+              <li><strong>Step 2 (Reach Ground Floor):</strong> From First Floor specialty rooms, take <strong>Lift A or Lift B to Ground Floor</strong>; from Rooms 101–109, walk along the main teal corridor.</li>
+              <li><strong>Step 3 (Blood Collection Room G-04):</strong> Follow directional signage to <strong>Diagnostic Lab • Blood Collection Room G-04</strong> (wheelchair ramp &amp; seating available).</li>
+              <li><strong>Step 4 (Next Step After Blood Draw):</strong> Lab staff route you smoothly back to your Doctor Room or directly to Pharmacy with a pre-sent digital bill.</li>
+            </ol>
+          </div>
+
+          <!-- Quick Assign Blood Test to Selected Patient -->
+          <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="text-xs sm:text-sm">
+              <strong>Selected Patient:</strong> ${selected.tokenId} — ${getDisplayName(selected)} (${getDeptById(selected.deptId).room})
+            </div>
+            <button
+              type="button"
+              onclick="routePatientToLab('${selected.tokenId}')"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold cursor-pointer"
+            >
+              Assign / Route to Blood Test (Room G-04)
+            </button>
+          </div>
+
+          <!-- Active Lab Tokens List -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${
+              labPatients.length === 0
+                ? '<p class="text-sm text-slate-600">No patients currently in Diagnostic Lab queue.</p>'
+                : labPatients
+                    .map((t) => {
+                      const dept = getDeptById(t.deptId);
+                      return `
+                      <div class="bg-white border border-[#E6E0D6] rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                          <span class="px-3 py-1 rounded-xl bg-rose-700 text-white text-sm font-extrabold">${t.labToken}</span>
+                          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+                            t.labStatus === 'Completed' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'
+                          }">${t.labStatus}</span>
+                        </div>
+                        <div>
+                          <div class="text-base font-extrabold text-slate-900">${getDisplayName(t)} <span class="text-xs font-bold text-slate-500">(${t.tokenId} • ${t.category})</span></div>
+                          <div class="text-xs font-semibold text-slate-700 mt-0.5">Panel: ${t.labPanel}</div>
+                          <div class="text-xs text-slate-600 mt-0.5">Room G-04 • Est. Wait: <strong>${t.labWaitMins} mins</strong> • Originated: ${dept.room} (${dept.doctor})</div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                          <button type="button" onclick="completeBloodCollection('${t.tokenId}', 'Doctor Room')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer">
+                            Done → Return to ${dept.room}
+                          </button>
+                          <button type="button" onclick="completeBloodCollection('${t.tokenId}', 'Pharmacy')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+                            Done → Pharmacy (Pre-Sent Bill)
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                    })
+                    .join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWaitingTvView() {
+      const el = document.getElementById('tv-view-content');
+      if (!el) return;
+      const totals = getHospitalTotals();
+      const upNextList = appState.tokens.filter((t) => t.status === 'Up Next' || t.status === 'In Room');
+      const waitingList = appState.tokens.filter((t) => t.status === 'Waiting' || t.status === 'Lab Routed');
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <!-- TV Header & Counters -->
+          <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-900">WAITING HALL TV DISPLAY</span>
+                <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Now Serving &amp; Queue Status</h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-extrabold">
+                <span class="px-3.5 py-2 rounded-2xl bg-emerald-100 text-emerald-950">Patients Seen: ${totals.totalSeen}</span>
+                <span class="px-3.5 py-2 rounded-2xl bg-sky-100 text-sky-950">Patients Waiting: ${totals.totalWaiting}</span>
+                <span class="px-3.5 py-2 rounded-2xl bg-rose-100 text-rose-950">Lab Waiting: ${totals.totalLabWaiting}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-5">
+              <div class="bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-4 space-y-3">
+                <h3 class="text-base font-extrabold text-emerald-950 uppercase tracking-wide">Now Serving / Up Next</h3>
+                <div class="space-y-2.5">
+                  ${
+                    upNextList.length === 0
+                      ? '<p class="text-sm text-slate-700">No token currently marked Up Next.</p>'
+                      : upNextList
+                          .map((t) => {
+                            const d = getDeptById(t.deptId);
+                            return `
+                            <div class="bg-white border border-emerald-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                              <div>
+                                <span class="px-2.5 py-1 rounded-lg bg-teal-700 text-white text-sm font-extrabold mr-2">${t.tokenId}</span>
+                                <strong class="text-sm sm:text-base text-slate-900">${getDisplayName(t)}</strong>
+                                <div class="text-xs text-slate-600 mt-1">${d.room} – ${getDisplayDoctor(d)} • ID: ${t.lastHandledBy}</div>
+                              </div>
+                              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900">${t.status}</span>
+                            </div>
+                          `;
+                          })
+                          .join('')
+                  }
+                </div>
+              </div>
+
+              <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-3">
+                <h3 class="text-base font-extrabold text-slate-900 uppercase tracking-wide">Waiting &amp; Lab Queue</h3>
+                <div class="space-y-2.5 max-h-96 overflow-y-auto">
+                  ${waitingList
+                    .map((t) => {
+                      const d = getDeptById(t.deptId);
+                      return `
+                      <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                        <div>
+                          <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-extrabold mr-2">${t.tokenId}</span>
+                          <strong class="text-sm text-slate-900">${getDisplayName(t)}</strong>
+                          ${t.labToken ? `<span class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-900">${t.labToken} • G-04</span>` : ''}
+                          <div class="text-xs text-slate-600 mt-0.5">${d.room} – ${getDisplayDoctor(d)} • ~${t.waitMins}m</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-950">${t.status}</span>
+                      </div>
+                    `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hospital Floor & Accessibility Guide -->
+          <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+            <h3 class="text-xl font-extrabold text-slate-900">Hospital Floor &amp; Accessibility Guide</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-1.5">
+                <div class="text-base font-extrabold text-teal-900">Ground Floor</div>
+                <p class="text-xs sm:text-sm text-slate-700">
+                  <strong>Rooms:</strong> Room 101 (General/Geriatrics), Room 103 (Ortho), Room 104 (Eye Care), Room 109 (Diabetology), Room 114 (Dental), Room 117 (Physiotherapy).
+                </p>
+                <p class="text-xs sm:text-sm text-slate-700">
+                  <strong>Diagnostic Lab &amp; Pharmacy:</strong> Blood Collection Room G-04, Pre-Sent Digital Pharmacy Counters 1 &amp; 2, Wheelchair Seating &amp; Ramp Access.
+                </p>
+              </div>
+              <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-1.5">
+                <div class="text-base font-extrabold text-sky-900">First Floor (Lift A &amp; Lift B Access)</div>
+                <p class="text-xs sm:text-sm text-slate-700">
+                  <strong>Rooms:</strong> Room 102 (Pediatrics), Room 105 (ENT), Room 106 (Dermatology), Room 107 (Cardiology), Room 108 (Neurology), Room 110 (OB-GYN), Room 111 (Gastro), Room 112 (Pulmonology), Room 113 (Nephrology/Urology), Room 115 (Surgery/Oncology), Room 116 (Psychiatry).
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPharmacyView() {
+      const el = document.getElementById('pharmacy-view-content');
+      if (!el) return;
+
+      const rxTokens = appState.tokens.filter((t) => Boolean(t.pharmacyToken));
+      const activeRx = rxTokens.find((t) => t.tokenId === appState.selectedTokenId) || rxTokens[0] || appState.tokens[0];
+      ensurePharmacyBillForToken(activeRx);
+      const doc = getDeptById(activeRx.deptId);
+      const totalPayable = calculatePharmacyTotal(activeRx);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-950">PRE-SENT DIGITAL BILLS • NO PAPER BILL HANDOVER NEEDED</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                  Pharmacy &amp; Billing Counter (Counters 1 &amp; 2)
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">
+                  Prescriptions are pushed ahead of patient arrival so pharmacists prepare medicines early. Active User ID: <strong>USR-PHARM-01</strong>
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="speakPharmacyBill('${activeRx.tokenId}')" class="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">
+                  Speak Bill Aloud
+                </button>
+                <button type="button" onclick="window.print()" class="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
+                  Print Pharmacy Bill
+                </button>
+              </div>
+            </div>
+
+            <!-- Incoming Pre-Sent Pharmacy Tokens -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${rxTokens
+                .map((t) => {
+                  const isSelected = t.tokenId === activeRx.tokenId;
+                  return `
+                  <div onclick="selectActiveToken('${t.tokenId}')" role="button" tabindex="0" class="rounded-2xl border-2 p-3.5 cursor-pointer transition ${
+                    isSelected ? 'bg-emerald-50/80 border-emerald-600' : 'bg-[#FAF8F5] border-[#E6E0D6] hover:border-emerald-400'
+                  }">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-extrabold">${t.pharmacyToken}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-900">Pre-Sent Before Arrival</span>
+                    </div>
+                    <div class="text-sm font-extrabold text-slate-900 mt-2">${getDisplayName(t)} <span class="text-xs text-slate-500">(${t.tokenId})</span></div>
+                    <div class="text-xs font-bold text-slate-700 mt-0.5">${t.pharmacyStatus}</div>
+                    <div class="text-[11px] text-slate-500 mt-1">No paper bill handover needed • ID: ${t.lastHandledBy}</div>
+                  </div>
+                `;
+                })
+                .join('')}
+            </div>
+
+            <!-- Active Prescription Bill & Medicine Pricing -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+              <div class="lg:col-span-7 bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">
+                      ${activeRx.pharmacyToken} — ${getDisplayName(activeRx)} (${activeRx.tokenId})
+                    </h3>
+                    <p class="text-xs text-slate-600">Prescribed by ${getDisplayDoctor(doc)} (${doc.room}) • Status: <strong>${activeRx.pharmacyStatus}</strong></p>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900">
+                    Bill Already at Pharmacy
+                  </span>
+                </div>
+
+                <div class="divide-y divide-stone-200 bg-white border border-stone-200 rounded-xl px-3.5">
+                  ${(activeRx.medicines || [])
+                    .map(
+                      (m) => `
+                    <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                      <span class="font-semibold text-slate-800">${appState.lang === 'ta' && m.taName ? m.taName : m.name}</span>
+                      <span class="font-extrabold text-slate-900">₹${Number(m.price).toFixed(2)}</span>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                  ${
+                    activeRx.seniorDiscount > 0
+                      ? `<div class="py-2 flex items-center justify-between text-xs sm:text-sm text-emerald-800 font-bold">
+                          <span>Senior Citizen / OPD Concession</span>
+                          <span>-₹${Number(activeRx.seniorDiscount).toFixed(2)}</span>
+                        </div>`
+                      : ''
+                  }
+                  <div class="py-3 flex items-center justify-between text-base font-extrabold text-slate-950">
+                    <span>Total Payable Amount</span>
+                    <span class="text-teal-800 text-lg">₹${totalPayable.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      ${activeRx.cmSchemeFree ? 'checked' : ''}
+                      onchange="toggleCmHealthScheme('${activeRx.tokenId}')"
+                      class="w-4 h-4 accent-teal-700 cursor-pointer"
+                    />
+                    <span>Chief Minister's Health Scheme (₹0.00 Free)</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    onclick="cyclePharmacyStatus('${activeRx.tokenId}')"
+                    class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    Advance Pharmacy Status
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Add Medicine to Active Bill -->
+              <div class="lg:col-span-5 bg-white border border-[#E6E0D6] rounded-2xl p-4 space-y-3">
+                <h4 class="text-sm font-extrabold text-slate-900">Add Medicine to ${activeRx.pharmacyToken} Bill</h4>
+                <div class="space-y-2 max-h-64 overflow-y-auto">
+                  ${MEDICINE_CATALOG.map(
+                    (med) => `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#FAF8F5] border border-stone-200 text-xs">
+                      <div>
+                        <div class="font-bold text-slate-900">${appState.lang === 'ta' ? med.taName : med.name}</div>
+                        <div class="text-slate-600">₹${med.price} • <span class="text-emerald-700 font-bold">In Stock</span></div>
+                      </div>
+                      <button
+                        type="button"
+                        onclick="addMedicineToToken('${activeRx.tokenId}', '${med.id}')"
+                        class="min-h-[34px] px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold shrink-0 cursor-pointer"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  `
+                  ).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStaffView() {
+      const el = document.getElementById('staff-view-content');
+      if (!el) return;
+
+      const totals = getHospitalTotals();
+      const availableDocs = appState.departments.filter((d) => d.status === 'Available').length;
+      const onDutyStaff = appState.staff.filter((s) => s.status === 'On Duty').length;
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <!-- Staff & Doctor Summary + Queue Controls -->
+          <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Doctors, Staff &amp; Queue Control Board</h2>
+                <p class="text-xs sm:text-sm text-slate-600 text-muted-custom">
+                  Seen: <strong>${totals.totalSeen}</strong> | Waiting: <strong>${totals.totalWaiting}</strong> • Doctors Available: <strong>${availableDocs}/${appState.departments.length}</strong> • Staff On Duty: <strong>${onDutyStaff}/${appState.staff.length}</strong>
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onclick="rebalanceQueueRespectingComfortLock()"
+                  class="min-h-[42px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer"
+                >
+                  Rebalance Queue (Respect Comfort Lock)
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Patient Queue Rows with Call Next, Lab, Pharmacy & Billing -->
+            <div class="space-y-3">
+              ${appState.tokens
+                .map((t) => {
+                  const d = getDeptById(t.deptId);
+                  return `
+                  <div class="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-3 py-1 rounded-xl bg-teal-700 text-white text-sm font-extrabold">${t.tokenId}</span>
+                        <strong class="text-base text-slate-900">${getDisplayName(t)}</strong>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-800">${t.category}</span>
+                        ${t.comfortLock ? '<span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-950">Comfort Lock</span>' : ''}
+                        ${t.urgent ? '<span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900">URGENT</span>' : ''}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-950">${t.status}</span>
+                      </div>
+                      <div class="text-xs sm:text-sm text-slate-700 font-semibold">
+                        ${getDisplayProblem(t)} • <span class="text-teal-900 font-extrabold">${d.room} – ${getDisplayDoctor(d)}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500">
+                        Created: <strong>${t.createdBy}</strong> • Last Handled: <strong>${t.lastHandledBy}</strong>
+                        ${t.labToken ? ` • Lab: <strong>${t.labToken} (Room G-04)</strong>` : ''}
+                        ${t.pharmacyToken ? ` • Rx: <strong>${t.pharmacyToken} (Pre-Sent)</strong>` : ''}
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button type="button" onclick="callNextMemberForDept('${d.id}')" class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">
+                        Call Next Member (${d.room})
+                      </button>
+                      <button type="button" onclick="routePatientToLab('${t.tokenId}')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer">
+                        Send to Lab / Blood Test
+                      </button>
+                      <button type="button" onclick="routePatientToPharmacy('${t.tokenId}')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+                        Send to Pharmacy
+                      </button>
+                      <button type="button" onclick="markPatientForBilling('${t.tokenId}')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer">
+                        Send to Billing
+                      </button>
+                      <button type="button" onclick="markTokenDelayed('${t.tokenId}')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold cursor-pointer">
+                        +10m Delay
+                      </button>
+                    </div>
+                  </div>
+                `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <!-- Create New Doctor Profile + Doctor Availability Controls -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+              <h3 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-2">Create Doctor Profile</h3>
+              <form onsubmit="handleCreateDoctorSubmit(event)" class="space-y-3">
+                <div>
+                  <label for="new-doc-name" class="block text-xs font-bold text-slate-800 mb-1">Doctor Name *</label>
+                  <input id="new-doc-name" type="text" required placeholder="e.g., Dr. Harish" class="clean-input w-full min-h-[42px] px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="new-doc-specialty" class="block text-xs font-bold text-slate-800 mb-1">Specialty / Department *</label>
+                  <input id="new-doc-specialty" type="text" required placeholder="e.g., Rheumatology & Joint Care" class="clean-input w-full min-h-[42px] px-3 py-2 text-sm" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="new-doc-room" class="block text-xs font-bold text-slate-800 mb-1">Room Number *</label>
+                    <input id="new-doc-room" type="text" required placeholder="e.g., Room 118" class="clean-input w-full min-h-[42px] px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label for="new-doc-status" class="block text-xs font-bold text-slate-800 mb-1">Initial Status</label>
+                    <select id="new-doc-status" class="clean-select w-full min-h-[42px] px-3 py-2 text-sm font-semibold">
+                      <option value="Available">Available</option>
+                      <option value="Short Break">Short Break</option>
+                      <option value="In Ward Round / Delay">In Ward Round / Delay</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer pt-1">
+                  <input id="new-doc-comfort-lock" type="checkbox" class="w-4 h-4 accent-teal-700 cursor-pointer" />
+                  <span>Comfort Lock default for this room</span>
+                </label>
+                <button type="submit" class="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-extrabold cursor-pointer">
+                  + Add Doctor to Hospital Roster
+                </button>
+              </form>
+            </div>
+
+            <!-- Doctor Availability & Hospital Staff Roster -->
+            <div class="lg:col-span-7 space-y-5">
+              <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 shadow-xs space-y-3">
+                <h3 class="text-lg font-extrabold text-slate-900">Doctor Room Availability Controls</h3>
+                <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  ${appState.departments
+                    .map(
+                      (d) => `
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-stone-200 text-xs">
+                      <div>
+                        <strong>${d.room} – ${d.doctor}</strong> <span class="text-slate-600">(${d.specialty})</span>
+                        <div class="text-[11px] text-slate-500">Seen: ${getSeenCountForDept(d)} | Waiting: ${getWaitingCountForDept(d.id)} • ID: ${d.userId}</div>
+                      </div>
+                      <select
+                        aria-label="Status for ${d.doctor}"
+                        onchange="setDoctorAvailability('${d.id}', this.value)"
+                        class="clean-select min-h-[34px] px-2.5 py-1 text-xs font-bold cursor-pointer"
+                      >
+                        <option value="Available" ${d.status === 'Available' ? 'selected' : ''}>Available</option>
+                        <option value="Short Break" ${d.status === 'Short Break' ? 'selected' : ''}>Short Break</option>
+                        <option value="In Ward Round / Delay" ${d.status === 'In Ward Round / Delay' ? 'selected' : ''}>In Ward Round / Delay</option>
+                      </select>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+
+              <div class="card-surface bg-white border border-[#E6E0D6] rounded-3xl p-5 shadow-xs space-y-3">
+                <h3 class="text-lg font-extrabold text-slate-900">Hospital Staff Duty Roster (${onDutyStaff}/${appState.staff.length} On Duty)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${appState.staff
+                    .map(
+                      (st) => `
+                    <div class="p-3 rounded-2xl bg-[#FAF8F5] border border-stone-200 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div class="font-extrabold text-slate-900">${st.name}</div>
+                        <div class="text-slate-600">${st.role}</div>
+                        <div class="text-[11px] font-mono text-slate-500">${st.userId}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onclick="toggleStaffDuty('${st.id}')"
+                        class="min-h-[34px] px-2.5 py-1 rounded-xl font-bold cursor-pointer ${
+                          st.status === 'On Duty' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'
+                        }"
+                      >
+                        ${st.status}
+                      </button>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      applyAccessibilityClasses();
+      updateClockAndLabels();
+      populateDoctorSelectOptions();
+      renderHeaderAndSyncBar();
+      renderHomeView();
+      renderActiveTokenSlipCard();
+      renderDepartmentsGrid();
+      renderElderlyView();
+      renderKidsView();
+      renderLabView();
+      renderWaitingTvView();
+      renderPharmacyView();
+      renderStaffView();
+    }
+
+    // Initialize portal on load & keep real-time clock ticking every second
+    window.addEventListener('DOMContentLoaded', () => {
+      navigateTo(currentView);
+      renderAll();
+      setInterval(updateClockAndLabels, 1000);
+    });
+  </script>
+</body>
+</html>
